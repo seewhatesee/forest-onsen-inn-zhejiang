@@ -5,7 +5,7 @@
   var FSI = global.FSI = global.FSI || {};
 
   FSI.CONFIG = {
-    storageKey: 'forest_onsen_summer_v1',
+    storageKey: 'forest_onsen_zhejiang_v1',
     debugQuery: 'debug=1',
 
     camera: {

@@ -690,7 +690,7 @@
       if (ri % 3 === 0) edgeMossSpecs.push([Math.cos(ra) * rr, ry + rs * 0.42, Math.sin(ra) * rr, rs * 0.65, rs * 0.14, rs * 0.55, 0, rng() * 3, 0, C.moss]);
       addAO(Math.cos(ra) * rr, Math.sin(ra) * rr, rs * 1.2, rs * 0.9, -0.02);
     }
-    instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.95 }), edgeRockSpecs);
+    var edgeRockMesh = instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.95 }), edgeRockSpecs);
     instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.95 }), edgeMossSpecs);
 
     // 沙土地面（柜台与庭院区域）
@@ -715,7 +715,7 @@
       if (sti % 2 === 0) stepMossSpecs.push([sp2[0] + sr * 0.3, 0.145, sp2[1] - sr * 0.2, sr * 0.35, 0.10, sr * 0.28, 0, syaw, 0, C.moss]);
       addAO(sp2[0], sp2[1], sr * 1.25, sr * 0.9, 0.042);
     }
-    instanced(island, new THREE.CylinderGeometry(1, 1.05, 0.12, 10), mat(0xFFFFFF, { roughness: 0.96 }), stepSpecs);
+    var stepMesh = instanced(island, new THREE.CylinderGeometry(1, 1.05, 0.12, 10), mat(0xFFFFFF, { roughness: 0.96 }), stepSpecs);
     instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.96 }), stepMossSpecs);
 
     // ---------- 植被助手（实例化批量生成） ----------
@@ -955,8 +955,8 @@
       tileSpecs.push([tx, 3.74, -1.3, 1, 1, 1, Math.PI / 2 - slopeAngle, 0, 0, 0x62899C]);
       tileCapSpecs.push([tx, 2.94, 1.78, 1, 1, 1, Math.PI / 2, 0, 0, 0x5B8092]);
     }
-    instanced(roof, new THREE.CylinderGeometry(0.052, 0.052, 2.5, 6), mat(0xFFFFFF, { roughness: 0.85 }), tileSpecs);
-    instanced(roof, new THREE.CylinderGeometry(0.06, 0.06, 0.11, 6), mat(0xFFFFFF, { roughness: 0.85 }), tileCapSpecs);
+    var roofTileMesh = instanced(roof, new THREE.CylinderGeometry(0.052, 0.052, 2.5, 6), mat(0xFFFFFF, { roughness: 0.85 }), tileSpecs);
+    var roofCapMesh = instanced(roof, new THREE.CylinderGeometry(0.06, 0.06, 0.11, 6), mat(0xFFFFFF, { roughness: 0.85 }), tileCapSpecs);
     // 屋脊
     add(roof, cyl(0.15, 0.15, 6.05, 10, 0x638CA0), 0, 4.41, -0.35, 0, 0, Math.PI / 2);
     add(roof, cyl(0.21, 0.16, 0.25, 8, 0x5B8092), -3.02, 4.48, -0.35, 0, 0, 0.2);
@@ -1157,7 +1157,7 @@
       }
     }
     var rockWhite = mat(0xFFFFFF, { roughness: 0.94 });
-    instanced(onsen, softBlobGeo, rockWhite, rockSpecs);
+    var onsenRockMesh = instanced(onsen, softBlobGeo, rockWhite, rockSpecs);
     instanced(onsen, softBlobGeo, rockWhite, rockMossSpecs);
     addAO(onsenCfg.x, onsenCfg.z, 2.6, 2.5, 0.042);
 
@@ -1329,7 +1329,7 @@
       slatSpecs.push([-(c.width - 0.2) / 2 + (sl + 0.5) * slatW, 0.52, c.depth / 2 - 0.035,
         slatW * 0.86, 0.82, 0.055, 0, 0, 0, sl % 4 === 0 ? 0xE3BA85 : C.honeyWood]);
     }
-    instanced(counter, new THREE.BoxGeometry(1, 1, 1), mat(0xFFFFFF, { roughness: 0.9 }), slatSpecs);
+    var counterSlatMesh = instanced(counter, new THREE.BoxGeometry(1, 1, 1), mat(0xFFFFFF, { roughness: 0.9 }), slatSpecs);
     add(counter, box(c.width, 0.09, c.depth - 0.12, C.honeyWood), 0, 0.11, 0);
     add(counter, box(c.width, 0.07, 0.07, C.darkWood), 0, c.height - topThick - 0.05, c.depth / 2 - 0.02);
     add(counter, box(c.width, 0.07, 0.07, C.darkWood), 0, c.height - topThick - 0.05, -c.depth / 2 + 0.02);
@@ -1485,6 +1485,63 @@
       stools.push(stool);
       guestSlots[gi] = { seat: seat, stool: stool, controller: null, group: null, bubble: bubble, patience: 1 };
     }
+
+    // 浙江风物 P0：已确认的实体微缩基础色贴图。
+    // 仅绑定静态模型；保留几何、拾取、座位与时段状态。图片未加载时继续使用原色。
+    var zhejiangMaterialTargets = { T01: [], T02: [], T03: [], T15: [], T16: [] };
+    function collectMaterialTargets(root, colors, id) {
+      root.traverse(function (o) {
+        if (!o.isMesh || o.isInstancedMesh || !o.material || !o.material.isMeshStandardMaterial ||
+            !o.material.color || o.material.map || !o.geometry.attributes.uv) return;
+        if (colors.indexOf(o.material.color.getHex()) !== -1) zhejiangMaterialTargets[id].push(o);
+      });
+    }
+    function loadZhejiangMaterial(id, filename, roughness) {
+      new THREE.TextureLoader().load('assets/textures/' + filename, function (tex) {
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        zhejiangMaterialTargets[id].forEach(function (o) {
+          if (!o.geometry.attributes.uv) return;
+          // Clone so a stone mesh never changes the shared moss material.
+          var m = o.material.clone();
+          m.color.setHex(0xFFFFFF);
+          m.map = tex;
+          m.roughness = roughness;
+          m.metalness = 0;
+          m.needsUpdate = true;
+          o.material = m;
+          if (o.isInstancedMesh && o.instanceColor) {
+            // Original saturated palette would multiply and darken the new albedo.
+            for (var i = 0; i < o.count; i++) {
+              var tint = 0.90 + (i % 5) * 0.025;
+              o.setColorAt(i, new THREE.Color().setRGB(tint, tint, tint));
+            }
+            o.instanceColor.needsUpdate = true;
+          }
+        });
+      }, undefined, function () {
+        console.warn('浙江材质未加载，保留原始材质:', filename);
+      });
+    }
+    var furnitureWoodColors = [C.lightWood, C.honeyWood, C.darkWood, 0x8E6442];
+    [counter, cabinet, tray].concat(stools).forEach(function (root) {
+      collectMaterialTargets(root, furnitureWoodColors, 'T01');
+    });
+    zhejiangMaterialTargets.T01.push(counterSlatMesh);
+    collectMaterialTargets(inn, [C.lightWood], 'T01');
+    collectMaterialTargets(inn, [C.honeyWood, C.darkWood, 0x8C5A38], 'T02');
+    collectMaterialTargets(roof, [C.roofBlue, 0x729BAE, 0x638CA0, 0x5B8092], 'T03');
+    zhejiangMaterialTargets.T03.push(roofTileMesh, roofCapMesh);
+    collectMaterialTargets(inn, [C.whitewash], 'T15');
+    collectMaterialTargets(inn, [0xA9B0AC, 0xB6BDBA], 'T16');
+    collectMaterialTargets(stoneLantern, [0x99A6A2, 0xA8B4B0, 0x8C9B97, 0x94A39E, 0x8E9D98], 'T16');
+    zhejiangMaterialTargets.T16.push(edgeRockMesh, stepMesh, onsenRockMesh);
+    loadZhejiangMaterial('T01', 'T01_light_honey_wood_v1.png', 0.75);
+    loadZhejiangMaterial('T02', 'T02_dark_wood_beam_v1.1.png', 0.85);
+    loadZhejiangMaterial('T03', 'T03_blue_gray_roof_tile_v1.png', 0.88);
+    loadZhejiangMaterial('T15', 'T15_rammed_earth_wall_v1.png', 0.96);
+    loadZhejiangMaterial('T16', 'T16_mountain_stream_stone_v1.png', 0.90);
 
     // ---------- 资产防御性构建 ----------
     function buildAnimalSafe(species) {

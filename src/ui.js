@@ -171,7 +171,7 @@
         '<div class="fsi-night-card liquid-glass" role="dialog" aria-label="夜晚休息" data-ref="nightCard">' +
           '<div class="fsi-night-moon">🌙</div>' +
           '<div class="fsi-night-day" data-ref="nightDay">Day 1 · 夜晚</div>' +
-          '<h2>晚安，小小海岛</h2>' +
+          '<h2>晚安，山居小店</h2>' +
           '<div class="fsi-night-clock" data-ref="nightClock">45:00</div>' +
           '<p class="fsi-night-msg">森林和小动物们都睡着啦，休息 45 分钟后再见 🌙</p>' +
           '<button type="button" class="fsi-btn fsi-btn-debug-skip" data-action="debug-skip">开发用 · 跳过休息</button>' +
