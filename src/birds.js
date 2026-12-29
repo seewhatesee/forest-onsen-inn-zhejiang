@@ -123,10 +123,12 @@
     },undefined,()=>console.warn('未加载飞鸟',id)));
     const point=new THREE.Vector3(),dir=new THREE.Vector3();
     return function update(dt){
-      if(guide.open||blocked()){hit.hidden=true;return;}
+      if(guide.open||blocked()||(world.lens && world.lens.mode()!==0)){
+        hit.hidden=true;if(active)active.visible=false;return;
+      }
       if(!active||elapsed>13)next();
       if(!active)return;
-      elapsed+=dt;
+      active.visible=true;elapsed+=dt;
       const u=elapsed/13,right=turn%2===1;
       const cam=world.camera,w=window.innerWidth,h=window.innerHeight;
       const x=(right?u:1-u)*1.14-.07;

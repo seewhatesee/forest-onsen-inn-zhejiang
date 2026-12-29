@@ -221,7 +221,9 @@
   var ITEM_BUILDERS = {};
 
   ITEM_BUILDERS.taro = function () {
-    var g = makePlate(0.247, 0x32685e);
+    var g = makePlate(0.247, mat(0x32685e, .34));
+    add(g,torusGeo(.237,.005,6,32),0xf1d49b,0,.051,0,Math.PI/2);
+    ellip(g,0x628149,.174,.009,.144,0,.038,0,0,.42,0);
     for (var i = -1; i <= 1; i++) {
       var dumpling = group(g, i * 0.123, 0.096, i ? -0.028 : 0.045);
       dumpling.rotation.y = i * 0.32;
@@ -233,8 +235,13 @@
     return g;
   };
   ITEM_BUILDERS.wonton = function () {
-    var g = makeBowl(0.232, 0.21, 0xfff4df, 0x33578b);
-    add(g, cylGeo(0.20, 0.18, 0.012, 24), 0xe9ae57, 0, 0.191, 0);
+    var g = makeBowl(0.232, 0.21, mat(0xfff4df,.33), 0x33578b);
+    add(g,torusGeo(.227,.006,6,28),0x33578b,0,.218,0,Math.PI/2);
+    var spoon=group(g,-.097,.222,.05);
+    spoon.rotation.z=.8;
+    add(spoon,roundedBoxGeo(.039,.248,.024,.01),0xfdf6e4,0,.103,0);
+    ellip(spoon,0xfff7de,.049,.075,.031,0,-.036,0);
+    add(g, cylGeo(0.20, 0.18, 0.012, 24), mat(0xe9ae57,.2), 0, 0.191, 0);
     for (var i = 0; i < 4; i++) {
       var a = i * Math.PI / 2;
       var parcel = group(g, Math.cos(a)*0.114, 0.206, Math.sin(a)*0.114);
@@ -246,11 +253,12 @@
     return g;
   };
   ITEM_BUILDERS.wuyang = function () {
-    var g = makePlate(0.211, 0x78ada2);
-    var cup = makeBowl(0.177, 0.218, 0xa6d8c7, 0xfff6ce);
+    var g = makePlate(0.211, mat(0x50877c,.29));
+    add(g,torusGeo(.203,.005,7,28),0xf7cd7b,0,.05,0,Math.PI/2);
+    var cup = makeBowl(0.177, 0.218, mat(0xa6d8c7,.28), 0xfff6ce);
     cup.position.y = 0.035;
     g.add(cup);
-    add(g, cylGeo(0.15, 0.14, 0.01, 24), 0xaac043, 0, 0.237, 0);
+    add(g, cylGeo(0.15, 0.14, 0.01, 24), mat(0x98b93f,.21), 0, 0.237, 0);
     for (var i = -1; i <= 1; i++) ellip(g, 0x4b7e39, 0.016, 0.007, 0.051, i*0.05, 0.246, 0, 0, i*0.61, 0);
     return g;
   };
@@ -354,10 +362,11 @@
     add(g, roundedBoxGeo(0.43, 0.014, 0.05, 0.006), clay(C.cream), 0.01, 0.16, 0.10);
     // 卷起的上层毛巾
     var roll = group(g, -0.02, 0.265, -0.01);
-    add(roll, cylGeo(0.105, 0.105, 0.34, 18), clay(P.towelBlue || C.straw), 0, 0, 0, 0, 0, Math.PI / 2);
+    add(roll, cylGeo(0.105, 0.105, 0.34, 24), clay(0x68adad), 0, 0, 0, 0, 0, Math.PI / 2);
+    for(var j=0;j<3;j++) add(g,roundedBoxGeo(.415,.008,.006,.002),0xfff4d8,0,.061+j*.029,.17);
     for (var s = -1; s <= 1; s += 2) {
-      add(roll, torusGeo(0.068, 0.011, 6, 18), clay(C.cream), 0, 0, s * 0.172);
-      add(roll, torusGeo(0.036, 0.010, 6, 14), clay(0xA8DFEE), 0, 0, s * 0.174);
+      add(roll, torusGeo(0.068, 0.011, 6, 18), clay(C.cream), s * 0.172, 0, 0, 0, Math.PI/2);
+      add(roll, torusGeo(0.036, 0.010, 6, 14), clay(0xA8DFEE), s * 0.174, 0, 0, 0, Math.PI/2);
     }
     add(roll, roundedBoxGeo(0.035, 0.215, 0.025, 0.008), clay(C.cream), 0.05, 0, 0);
     return g;
@@ -365,11 +374,15 @@
 
   ITEM_BUILDERS.bathbucket = function () {
     var g = group(null);
-    add(g, cylGeo(0.19, 0.16, 0.24, 18), clay(P.honeyWood || C.cork), 0, 0.12, 0);
+    add(g,latheGeo([[0,0],[.16,0],[.19,.24],[.168,.24],[.141,.024],[0,.024]],24),mat(0xb87d42,.69,DOUBLE),0,0,0);
+    for(var j=0;j<12;j++){
+      var a=j*Math.PI/6;
+      add(g,cylGeo(.004,.004,.23,5),0x7c4b29,Math.sin(a)*.175,.12,Math.cos(a)*.175,.124,a,0).rotation.order='YXZ';
+    }
     add(g, torusGeo(0.185, 0.016, 6, 20), clay(P.lightWood || 0xE8C79B), 0, 0.24, 0, Math.PI / 2, 0, 0);
     add(g, torusGeo(0.173, 0.011, 6, 20), clay(C.iron), 0, 0.075, 0, Math.PI / 2, 0, 0);
     add(g, torusGeo(0.186, 0.011, 6, 20), clay(C.iron), 0, 0.20, 0, Math.PI / 2, 0, 0);
-    add(g, cylGeo(0.165, 0.165, 0.012, 16), clay(0xB07A4A), 0, 0.212, 0);
+    add(g, cylGeo(0.149, 0.149, 0.012, 20), mat(0x6faba1,.3), 0, 0.16, 0);
     // 木刷斜靠桶沿
     var brush = group(g, 0.07, 0.22, -0.02, 0.15, 0.3, -0.38);
     add(brush, cylGeo(0.015, 0.016, 0.28, 10), clay(P.lightWood || 0xE8C79B), 0, 0.11, 0);

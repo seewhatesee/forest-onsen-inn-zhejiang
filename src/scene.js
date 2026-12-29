@@ -720,7 +720,7 @@
       addAO(sp2[0], sp2[1], sr * 1.25, sr * 0.9, 0.042);
     }
     var stepMesh = instanced(island, new THREE.CylinderGeometry(1, 1.05, 0.12, 10), mat(0xFFFFFF, { roughness: 0.96 }), stepSpecs);
-    instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.96 }), stepMossSpecs);
+    var stepMoss = instanced(island, softBlobGeo, mat(0xFFFFFF, { roughness: 0.96 }), stepMossSpecs);
 
     // ---------- 植被助手（实例化批量生成） ----------
     var grassBladeSpecs = [], stemSpecs = [], bloomSpecs = [];
@@ -1162,7 +1162,7 @@
     }
     var rockWhite = mat(0xFFFFFF, { roughness: 0.94 });
     var onsenRockMesh = instanced(onsen, softBlobGeo, rockWhite, rockSpecs);
-    instanced(onsen, softBlobGeo, rockWhite, rockMossSpecs);
+    var rimMoss = instanced(onsen, softBlobGeo, rockWhite, rockMossSpecs);
     addAO(onsenCfg.x, onsenCfg.z, 2.6, 2.5, 0.042);
 
     // 竹出水口与粗细适中的水柱
@@ -1174,11 +1174,13 @@
       new THREE.MeshPhongMaterial({ color: 0xCCF8F4, transparent: true, opacity: 0.82, shininess: 110 }));
     add(spout, stream, 0.76, 0.78, 0.12, 0, 0, 0.08);
     add(spout, cyl(0.18, 0.20, 0.05, 14, 0xBFF6F3, { transparent: true, opacity: 0.65 }), 0.76, 0.33, 0.12);
+    var oldPropsStart = onsen.children.length;
     // 温泉旁木桶与木勺
     add(onsen, cyl(0.22, 0.19, 0.26, 10, C.honeyWood), 1.95, 0.15, 1.25);
     add(onsen, cyl(0.19, 0.19, 0.02, 10, 0xB78550), 1.95, 0.28, 1.25);
     add(onsen, cyl(0.02, 0.02, 0.5, 6, C.lightWood), 2.2, 0.28, 1.35, 0, 0, -0.5);
 
+    var oldProps = onsen.children.slice(oldPropsStart);
     // 温泉小木灯笼（黄昏点亮）
     var onsenLantern = new THREE.Group();
     add(onsen, onsenLantern, 2.05, 0, -0.95);
@@ -2197,6 +2199,11 @@
         b.root.position.y = 0.30 + 0.018 * Math.sin(t * 2 + b.slot * 2) - 0.32 * Math.exp(-6 * b.age);
         b.root.rotation.z = 0.026 * Math.sin(t * 1.2 + b.slot);
       });
+      springWaves.forEach(function(w,i){
+        var a = (t * .56 + i / 3) % 1;
+        w.scale.setScalar(.085 + .38 * a);
+        w.material.opacity = .55 * (1-a);
+      });
       // 温泉薄汽（轻薄可见）
       for (var ps = 0; ps < steamPuffs.length; ps++) {
         var puff = steamPuffs[ps];
@@ -2295,7 +2302,7 @@
         }
       }
 
-      renderer.render(scene, camera);
+      if (lens) lens.render(step); else renderer.render(scene, camera);
     }
 
     // 装饰性小物件与半透明粒子不参与阴影，显著降低绘制开销
@@ -2364,6 +2371,42 @@
     aoMesh.castShadow = false;
     aoMesh.receiveShadow = false;
     aoMesh.renderOrder = 1;
+
+    var lens = FSI.lens ? FSI.lens(renderer,scene,camera,island,camTarget) : null;
+    var springWaves = [];
+    function gardenReady(asset) {
+      var garden = asset.scene;
+      var parts = ['Court_Flagstones','Spring_Rim','Spring_Bed','Garden_Branches','Garden_Leaves']
+        .map(function (name) { return garden.getObjectByName(name); });
+      if (!parts.every(function (part) { return part && part.isMesh; })) return;
+      parts.forEach(function (part) { part.castShadow = part.receiveShadow = true; });
+      parts[4].material.side = THREE.DoubleSide;
+      new THREE.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png', function (tex) {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        parts.slice(0,3).forEach(function (part) {
+          part.material.bumpMap = tex; part.material.bumpScale = 0.05; part.material.needsUpdate = true;
+        });
+      });
+      island.add(noRaycast(garden));
+      [stepMesh,stepMoss,onsenRockMesh,rimMoss].concat(oldProps).forEach(function(o){o.visible=false;});
+      swayGroups.forEach(function (tree) { tree.group.visible = false; });
+      waterMat.color.setHex(0x45b6ac);waterMat.opacity = 0.55;
+      onsenWater.scale.setScalar(1.052);
+      onsenRipple.material.opacity = 0.19;
+      for (var k=0;k<3;k++) {
+        var wave = new THREE.Mesh(new THREE.RingGeometry(0.93,1,48),
+          new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,color:0xe5fff9}));
+        add(onsen,noRaycast(wave),-.79,.327,-1.23,-Math.PI/2,0,0);
+        springWaves.push(wave);
+      }
+      var tools = buildItemSafe('bathbucket');
+      tools.scale.setScalar(1.32);
+      add(onsen,noRaycast(tools),1.89,.025,1.92);
+      var cloth = buildItemSafe('towel');
+      add(onsen,noRaycast(cloth),1.36,.033,2.3);
+    }
+    if (THREE.GLTFLoader) new THREE.GLTFLoader().load('assets/models/Wuyi_Garden_V1.glb',
+      gardenReady, undefined, function(e){console.warn('Original garden retained',e);});
 
     // M04-A is authored in court coordinates. Preserve the original surface until ready.
     function mountWuyiBase(asset) {
@@ -2491,6 +2534,7 @@
 
     return {
       scene: scene,
+      lens: lens,
       hideLegacyGulls: function () { flyingGulls.forEach(function (v) { v.group.visible = false; }); },
       camera: camera,
       renderer: renderer,

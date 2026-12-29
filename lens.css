@@ -1,0 +1,8 @@
+#wuyi-lens{position:fixed;left:14px;top:14px;z-index:14;display:flex;padding:4px;background:#fffdf2e8;border:1px solid #fff;border-radius:26px;box-shadow:0 4px 16px #2d45311c}
+#wuyi-lens button{cursor:pointer;color:#365954;font:600 14px system-ui;border:0;background:transparent;border-radius:22px;padding:9px 13px}
+#wuyi-lens button[aria-pressed=true]{background:#345f55;color:#fff9e6}
+.spring-view .fsi-bottom,.spring-view #bird-target,body:has(.fsi-overlay.is-open) #wuyi-lens{display:none}
+@media(max-width:1080px){#wuyi-lens{top:88px;left:8px}#wuyi-lens button{padding:8px;font-size:13px}}
+@media(max-width:600px){#wuyi-lens{top:70px;left:5px}}
+.fsi-night-card h2{font-size:clamp(18px,4.6vw,27px);line-height:1.35;text-wrap:balance}
+@media(max-width:1150px){#bird-book{top:128px}}

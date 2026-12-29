@@ -366,8 +366,11 @@
   }
 
   /* ---------- 语音与暂停耐心 ---------- */
+  function bathingView() {
+    return !!(world && world.lens && world.lens.mode() === 2);
+  }
   function isPaused() {
-    return !!(stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -980,6 +983,7 @@
   }
   function enterNightRest(fresh) {
     restActive = true;
+    if (world && world.lens) world.lens.select(0);
     if (fresh) state.restEndsAt = Date.now() + num(CFG.restMinutes, 45) * 60 * 1000;
     stopAllSpeech();
     clearHintPause();
@@ -1188,7 +1192,7 @@
     return typeof v === 'number' ? v : -1;
   }
   function onCanvasPointer(clientX, clientY) {
-    if (restActive || stickerBookOpen || !world) return;
+    if (bathingView() || restActive || stickerBookOpen || !world) return;
     var hit = safeCall(world, 'raycast', [clientX, clientY]);
     if (!hit || typeof hit !== 'object') return;
     var type = hit.type;

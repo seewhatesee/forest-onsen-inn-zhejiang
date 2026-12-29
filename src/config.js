@@ -5,6 +5,7 @@
   var FSI = global.FSI = global.FSI || {};
 
   FSI.CONFIG = {
+    shop: { name: '山居小店', locality: '武义', province: '浙江' },
     storageKey: 'forest_onsen_zhejiang_v1',
     debugQuery: 'debug=1',
 
