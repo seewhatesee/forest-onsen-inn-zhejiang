@@ -450,7 +450,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.28;
+    renderer.toneMappingExposure = 0.94;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
     host.appendChild(renderer.domElement);
@@ -542,16 +542,18 @@
     var sun = new THREE.DirectionalLight(0xFFE9C2, 1.42);
     sun.position.set(11, 14, 9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -15;
-    sun.shadow.camera.right = 15;
-    sun.shadow.camera.top = 15;
-    sun.shadow.camera.bottom = -15;
+    // Higher precision for the small crafted props on larger screens; keep the mobile budget.
+    var shadowSize = Math.min((global.innerWidth || 960) < 700 ? 1024 : 2048,
+      renderer.capabilities.maxTextureSize || 1024);
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.camera.left = -13;
+    sun.shadow.camera.right = 13;
+    sun.shadow.camera.top = 13;
+    sun.shadow.camera.bottom = -13;
     sun.shadow.camera.near = 0.5;
     sun.shadow.camera.far = 55;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.025;
-    sun.shadow.radius = 3;
+    sun.shadow.bias = -0.0002;
+    sun.shadow.normalBias = 0.018;
     scene.add(sun);
     scene.add(sun.target);
     var ambient = new THREE.AmbientLight(0xFFFFFF, 0.36);
@@ -628,9 +630,9 @@
     // 廉价柔和接触阴影（圆形 AO 贴片，单次实例化绘制）
     var aoTex = canvasTexture(makeCanvas(128, 128, function (ctx, w, h) {
       var g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
-      g.addColorStop(0, 'rgba(52,62,42,0.62)');
-      g.addColorStop(0.55, 'rgba(52,62,42,0.30)');
-      g.addColorStop(1, 'rgba(52,62,42,0)');
+      g.addColorStop(0, 'rgba(48,44,35,0.76)');
+      g.addColorStop(0.45, 'rgba(48,44,35,0.38)');
+      g.addColorStop(1, 'rgba(48,44,35,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     }));
@@ -1514,7 +1516,7 @@
           if (o.isInstancedMesh && o.instanceColor) {
             // Original saturated palette would multiply and darken the new albedo.
             for (var i = 0; i < o.count; i++) {
-              var tint = 0.90 + (i % 5) * 0.025;
+              var tint = id === 'T03' ? 1 : 0.94 + (i % 5) * 0.015;
               o.setColorAt(i, new THREE.Color().setRGB(tint, tint, tint));
             }
             o.instanceColor.needsUpdate = true;
@@ -1537,11 +1539,11 @@
     collectMaterialTargets(inn, [0xA9B0AC, 0xB6BDBA], 'T16');
     collectMaterialTargets(stoneLantern, [0x99A6A2, 0xA8B4B0, 0x8C9B97, 0x94A39E, 0x8E9D98], 'T16');
     zhejiangMaterialTargets.T16.push(edgeRockMesh, stepMesh, onsenRockMesh);
-    loadZhejiangMaterial('T01', 'T01_light_honey_wood_v1.png', 0.75);
-    loadZhejiangMaterial('T02', 'T02_dark_wood_beam_v1.1.png', 0.85);
-    loadZhejiangMaterial('T03', 'T03_blue_gray_roof_tile_v1.png', 0.88);
-    loadZhejiangMaterial('T15', 'T15_rammed_earth_wall_v1.png', 0.96);
-    loadZhejiangMaterial('T16', 'T16_mountain_stream_stone_v1.png', 0.90);
+    loadZhejiangMaterial('T01', 'T01_light_honey_wood_v1.png', 0.67);
+    loadZhejiangMaterial('T02', 'T02_dark_wood_beam_v1.1.png', 0.84);
+    loadZhejiangMaterial('T03', 'T03_blue_gray_roof_tile_v1.png', 0.81);
+    loadZhejiangMaterial('T15', 'T15_rammed_earth_wall_v1.png', 0.97);
+    loadZhejiangMaterial('T16', 'T16_mountain_stream_stone_v1.png', 0.86);
 
     // ---------- 资产防御性构建 ----------
     function buildAnimalSafe(species) {
@@ -1965,10 +1967,10 @@
       sunPathMat.opacity = sunPathBase;
       steamMat.opacity = 0.22 + duskMix * 0.07;
       steamMat.color.setHex(0xFFFFFF).lerp(new THREE.Color(0xFFE0B8), duskMix * 0.5);
-      sparkleMat.opacity = 0.28 + current.sunIntensity * 0.24 + duskMix * 0.20;
-      seaRippleMat.opacity = 0.34 + current.sunIntensity * 0.16;
+      sparkleMat.opacity = 0.19 + current.sunIntensity * 0.12 + duskMix * 0.16;
+      seaRippleMat.opacity = 0.22 + current.sunIntensity * 0.10;
       fireflyMat.opacity = current.fireflies * 0.68;
-      cloudMat.color.copy(current.skyBottom).lerp(new THREE.Color(0xFFFFFF), 0.56).multiplyScalar(1.22);
+      cloudMat.color.copy(current.skyBottom).lerp(new THREE.Color(0xFFFFFF), 0.50);
     }
 
     function setTimeOfDay(key) {
@@ -2214,8 +2216,19 @@
       if (o.material && o.material.transparent) o.castShadow = false;
     });
 
+    // Interaction flags must not disable shadows on the visible P0 architecture/furniture.
+    Object.keys(zhejiangMaterialTargets).forEach(function (id) {
+      zhejiangMaterialTargets[id].forEach(function (o) {
+        if (o.isMesh && o.material && !o.material.transparent) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+    });
     aoMesh = instanced(island, new THREE.PlaneGeometry(2, 2),
-      new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.52, depthWrite: false }), aoSpecs);
+      new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.68, depthWrite: false }), aoSpecs);
+    aoMesh.castShadow = false;
+    aoMesh.receiveShadow = false;
     aoMesh.renderOrder = 1;
 
     refreshInteractables();

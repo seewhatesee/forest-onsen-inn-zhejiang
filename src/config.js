@@ -120,32 +120,33 @@
 
   // 光照预设（M0/M1 三时段同几何）
   FSI.LIGHTING = {
+    // Phase 2.4: keep the miniature foreground clear, with a warm directional key and cooler fill.
     morning: {
-      skyTop: 0x8CC6E6, skyBottom: 0xDFEFF5, fogColor: 0xCFE4EE, fogNear: 24, fogFar: 70,
-      hemiSky: 0xDCEEFF, hemiGround: 0x9FB8B0, hemiIntensity: 0.46,
-      sunColor: 0xF2F8FF, sunIntensity: 0.66, sunPosition: [-9, 11, -5],
-      ambientIntensity: 0.06, seaColor: 0x5EB6C8, lanternIntensity: 0.0,
-      fireflies: false, exposure: 1.02
+      skyTop: 0x719FBA, skyBottom: 0xC3D8DB, fogColor: 0xBDD5D9, fogNear: 44, fogFar: 98,
+      hemiSky: 0xD6E6F4, hemiGround: 0x8F9276, hemiIntensity: 0.30,
+      sunColor: 0xFFF0D9, sunIntensity: 1.42, sunPosition: [-9, 12, 11],
+      ambientIntensity: 0.07, seaColor: 0x398D92, lanternIntensity: 0.0,
+      fireflies: false, exposure: 0.94
     },
     afternoon: {
-      skyTop: 0x35A9E2, skyBottom: 0xB9E8F6, fogColor: 0xAEDDEB, fogNear: 40, fogFar: 95,
-      hemiSky: 0xD6EEFF, hemiGround: 0x9FA976, hemiIntensity: 0.36,
-      sunColor: 0xFFE0A8, sunIntensity: 0.95, sunPosition: [12, 13, -4],
-      ambientIntensity: 0.05, seaColor: 0x22BAC9, lanternIntensity: 0.0,
-      fireflies: false, exposure: 0.96
+      skyTop: 0x3D90C3, skyBottom: 0xB3D9E5, fogColor: 0xADD0D8, fogNear: 46, fogFar: 105,
+      hemiSky: 0xD4E9FF, hemiGround: 0x929B76, hemiIntensity: 0.28,
+      sunColor: 0xFFE8C7, sunIntensity: 1.52, sunPosition: [11, 14, 9],
+      ambientIntensity: 0.06, seaColor: 0x2795A0, lanternIntensity: 0.0,
+      fireflies: false, exposure: 0.92
     },
     dusk: {
-      skyTop: 0x39457E, skyBottom: 0xF4A38B, fogColor: 0xD9948C, fogNear: 34, fogFar: 86,
-      hemiSky: 0xAA8CC6, hemiGround: 0x6B5752, hemiIntensity: 0.40,
-      sunColor: 0xFF9C58, sunIntensity: 0.95, sunPosition: [-6, 5.0, -22],
-      ambientIntensity: 0.06, seaColor: 0x2C7694, lanternIntensity: 1.65,
-      fireflies: true, exposure: 1.05
+      skyTop: 0x39457E, skyBottom: 0xDCA18C, fogColor: 0xC3948D, fogNear: 42, fogFar: 95,
+      hemiSky: 0x9EAAC5, hemiGround: 0x79645B, hemiIntensity: 0.30,
+      sunColor: 0xFFC08A, sunIntensity: 1.18, sunPosition: [-12, 7, 5],
+      ambientIntensity: 0.07, seaColor: 0x286B83, lanternIntensity: 1.65,
+      fireflies: true, exposure: 0.99
     },
     night: {
-      skyTop: 0x111C3E, skyBottom: 0x2C3C6E, fogColor: 0x1D2B50, fogNear: 28, fogFar: 78,
-      hemiSky: 0x5A72AC, hemiGround: 0x283744, hemiIntensity: 0.30,
-      sunColor: 0x9AB3E4, sunIntensity: 0.30, sunPosition: [-8, 12, -8],
-      ambientIntensity: 0.05, seaColor: 0x174663, lanternIntensity: 2.35,
+      skyTop: 0x111C3E, skyBottom: 0x2C3C6E, fogColor: 0x1D2B50, fogNear: 40, fogFar: 86,
+      hemiSky: 0x7790BA, hemiGround: 0x354653, hemiIntensity: 0.32,
+      sunColor: 0xAABFE9, sunIntensity: 0.43, sunPosition: [-8, 12, 10],
+      ambientIntensity: 0.07, seaColor: 0x174663, lanternIntensity: 2.35,
       fireflies: true, exposure: 1.05
     }
   };
