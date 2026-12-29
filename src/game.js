@@ -538,7 +538,8 @@
         speakGuarded(seats[activeIndex].phrase, { lang: seats[activeIndex].lang, rate: speechRate(), style: 'order' });
       }
       tray = [];
-      syncTray();
+      if (activeGuest()) ensureTrayForActive();
+      else syncTray();
     }
     pendingRemoval[index] = setTimeout(function () {
       pendingRemoval[index] = null;
@@ -582,6 +583,7 @@
       guestObj: obj
     };
     seats[index] = seat;
+    if (index === activeIndex) ensureTrayForActive();
     spawnCount += 1;
     safeCall(world, 'highlightItem', [order[0] ? order[0].id : '', 1.0]);
     // 仅播报当前选中客人的订单，避免双客人同时入座时 TTS 互相 cancel

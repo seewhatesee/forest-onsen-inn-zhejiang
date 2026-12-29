@@ -342,7 +342,11 @@
     refs.waitBadge.textContent = wsActive.badge;
     refs.guestSub.textContent = (active.lang === 'zh-CN' ? '普通话' : 'EN') + ' · ' + refs.guestSub.textContent;
     refs.orderText.lang = active.lang || 'en-AU';
-    refs.orderText.textContent = active.orderText || active.phrase || active.en || active.text || 'Hello! Listen carefully~';
+    var nextText = active.orderText || active.phrase || active.en || active.text || 'Hello! Listen carefully~';
+    if (refs.orderText.textContent !== nextText) {
+      refs.orderText.textContent = nextText;
+      if (refs.orderText.parentNode) refs.orderText.parentNode.scrollTop = 0;
+    }
   }
 
   function setTray(payload, maxSlots, locked) {
@@ -382,7 +386,7 @@
     }
 
     var ready = data.canDeliver !== undefined ? !!data.canDeliver : (filled >= slots && filled > 0);
-    refs.trayStatus.textContent = ready ? '已满 · 可以递送啦' : (filled + '/' + slots + ' 件');
+    refs.trayStatus.textContent = filled + '/' + slots + ' 件';
     refs.deliverBtn.disabled = !ready;
   }
 
@@ -582,6 +586,7 @@
     var synth = global.speechSynthesis, audio = FSI.Audio;
     if (!synth || !audio || !audio.isSpeechAvailable()) return;
     var menu = doc.createElement('select'), key = 'wuyi.voice.en', saved = '';
+    menu.className = 'fsi-voice';
     menu.setAttribute('aria-label', '英语朗读音色');
     menu.style.cssText = 'position:absolute;right:4px;top:calc(100% + 5px);width:124px;height:34px;padding:0 8px;border:1px solid white;border-radius:16px;background:rgba(248,253,249,.93);color:#24505b;font:600 13px sans-serif;pointer-events:auto';
     refs.muteBtn.parentNode.appendChild(menu);

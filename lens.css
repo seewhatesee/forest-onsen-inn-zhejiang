@@ -6,3 +6,71 @@
 @media(max-width:600px){#wuyi-lens{top:70px;left:5px}}
 .fsi-night-card h2{font-size:clamp(18px,4.6vw,27px);line-height:1.35;text-wrap:balance}
 @media(max-width:1150px){#bird-book{top:128px}}
+
+/* Keep the interactive shelf between the HUD and the service controls. */
+@media (max-width:1150px), (max-height:740px) {
+  .fsi-hud {top:4px;gap:4px;padding:3px 5px;max-width:calc(100% - 8px)}
+  .fsi-hud-chip,.fsi-hud-chip b,.fsi-hud-segment,.fsi-btn-mute .fsi-mute-label {font-size:13px}
+  .fsi-hud-chip {padding:3px 4px;gap:2px}
+  .fsi-hud-sep {display:none}
+  .fsi-hud .fsi-btn {font-size:13px;padding:3px 6px;min-height:32px;min-width:32px;gap:3px}
+  .fsi-hud .fsi-voice {right:50%!important;transform:translateX(50%);height:30px!important}
+  #wuyi-lens,#bird-book {top:5px;padding:2px}
+  #wuyi-lens {left:6px}
+  #bird-book {right:6px;padding:7px;font-size:13px}
+  #wuyi-lens button {font-size:13px;padding:7px}
+  .fsi-bottom {
+    display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:6px;
+    left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom))
+  }
+  .fsi-order-card,.fsi-tray-wrap {
+    position:static;transform:none;width:100%;max-width:none;min-width:0;align-self:end;padding:0
+  }
+  .fsi-order-card,.fsi-tray-panel {position:relative;padding:6px;border-radius:17px}
+  .fsi-guest-tabs,.fsi-guest-head,.fsi-tray-top,.fsi-tray-slots {margin-bottom:4px;gap:4px}
+  .fsi-guest-tab {min-height:34px;padding:2px 4px;gap:4px;font-size:14px}
+  .fsi-guest-emoji,.fsi-quote-mark,.fsi-bottom small,.fsi-deliver-arrow {display:none}
+  .fsi-guest-meta {display:flex;align-items:center;gap:5px;padding-left:5px}
+  .fsi-guest-name,.fsi-tray-title {font-size:13px}
+  .fsi-guest-name {flex-shrink:0}
+  .fsi-guest-sub {margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fsi-wait-badge {font-size:14px}
+  .fsi-order-quote {padding:4px 8px;margin-bottom:4px;max-height:72px;overflow-y:auto;border-radius:12px;overscroll-behavior:contain}
+  .fsi-order-text {font-size:clamp(14px,1.6vw,16px);line-height:1.26;margin:0}
+  .fsi-order-actions,.fsi-tray-actions {gap:4px}
+  .fsi-bottom .fsi-btn {min-height:36px;flex-direction:row;gap:3px;padding:2px 5px;border-radius:12px;font-size:13px}
+  .fsi-action-btn .fsi-action-icon {font-size:14px}
+  .fsi-tray-status {font-size:12px;padding:3px 5px;white-space:nowrap}
+  .fsi-tray-slot {min-height:55px;border-radius:12px;padding:2px;overflow:hidden}
+  .fsi-slot-icon {font-size:18px}
+  .fsi-slot-zh,.fsi-slot-en {max-width:100%;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:720px) {
+  #wuyi-lens,#bird-book {top:48px}
+  .fsi-hud .fsi-voice {width:96px!important}
+  .fsi-slot-en {display:none}
+  .fsi-tray-slot {min-height:48px}
+}
+@media (max-width:519px) {
+  .fsi-bottom {grid-template-columns:minmax(0,1fr);gap:4px}
+  .fsi-tray-panel {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;padding:4px}
+  .fsi-tray-top,.fsi-tray-slots {margin:0}
+  .fsi-tray-title,.fsi-mute-label {display:none}
+  .fsi-tray-slot {min-height:42px;gap:1px}
+  .fsi-tray-actions .fsi-btn {min-height:42px;font-size:12px}
+  .fsi-hud {gap:2px}
+  .fsi-hud-chip,.fsi-hud-chip b,.fsi-hud-segment,.fsi-hud .fsi-btn {font-size:12px;padding:2px}
+  #wuyi-lens button {padding:7px 4px;font-size:12px}
+  #bird-book {font-size:12px;padding:7px 4px}
+  .fsi-hud .fsi-voice {width:76px!important;font-size:12px!important}
+}
+@media (max-height:480px) {
+  .fsi-guest-head,.fsi-action-icon,.fsi-slot-en {display:none}
+  .fsi-order-card,.fsi-tray-panel {padding:4px}
+  .fsi-order-quote {max-height:42px;padding:2px 5px}
+  .fsi-order-text {font-size:14px}
+  .fsi-guest-tab,.fsi-bottom .fsi-btn {min-height:30px}
+  .fsi-tray-slot {min-height:39px}
+  .fsi-hud .fsi-voice {width:84px!important;right:calc(50% - 50vw + 6px)!important;top:82px!important;transform:none}
+}
+.fsi-hud {overflow:visible}
