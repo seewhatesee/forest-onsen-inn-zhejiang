@@ -185,6 +185,7 @@
   var spawnCount = 0;
   var greetingFlip = false;
   var restActive = false;
+  var birdUpdate = null, observingBird = false;
   var stickerBookOpen = false;
   var muted = false;
   var highlightSlot = -1;
@@ -332,7 +333,7 @@
 
   /* ---------- 语音与暂停耐心 ---------- */
   function isPaused() {
-    return !!(pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -1216,7 +1217,10 @@
     global.requestAnimationFrame(frame);
     var dt = lastFrameAt ? clamp((now - lastFrameAt) / 1000, 0, 0.1) : 0.016;
     lastFrameAt = now;
-    safeCall(world, 'update', [dt, now / 1000]);
+    if (birdUpdate) {
+      try { birdUpdate(dt); } catch (err) { console.warn('Bird update', err); birdUpdate = null; }
+    }
+    if (!observingBird) safeCall(world, 'update', [dt, now / 1000]);
     tick(dt);
   }
 
@@ -1348,6 +1352,14 @@
       fillSeats();
     }
     attachEvents();
+    if (FSI.Birds) {
+      try {
+        birdUpdate = FSI.Birds(world, function (open) {
+          observingBird = open;
+          if (open) stopAllSpeech();
+        }, function () { return restActive || stickerBookOpen; });
+      } catch (err) { console.warn('Birds unavailable', err); }
+    }
     refreshUI(true);
     global.requestAnimationFrame(frame);
   }

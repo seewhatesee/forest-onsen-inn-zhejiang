@@ -2282,6 +2282,7 @@
 
     return {
       scene: scene,
+      hideLegacyGulls: function () { flyingGulls.forEach(function (v) { v.group.visible = false; }); },
       camera: camera,
       renderer: renderer,
       setTimeOfDay: setTimeOfDay,
