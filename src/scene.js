@@ -656,6 +656,7 @@
     }
 
     var islandRadius = L.islandRadius || 9.6;
+    var originalGroundStart = island.children.length;
     var cliffGeo = new THREE.CylinderGeometry(islandRadius - 0.22, islandRadius - 2.1, 2.5, 44, 4);
     var cp = cliffGeo.attributes.position;
     for (var vi = 0; vi < cp.count; vi++) {
@@ -702,6 +703,7 @@
     courtyard.receiveShadow = true;
     courtyard.scale.set(1.15, 0.72, 1);
     island.add(courtyard);
+    var originalGround = island.children.slice(originalGroundStart);
 
     // 青苔踏石（前景密集、实例化）
     var stepPositions = [
@@ -2316,6 +2318,75 @@
     aoMesh.castShadow = false;
     aoMesh.receiveShadow = false;
     aoMesh.renderOrder = 1;
+
+    // M04-A is authored in court coordinates. Preserve the original surface until ready.
+    function mountWuyiBase(asset) {
+      var base = asset.scene;
+      var earth = base.getObjectByName('M04A_Earth');
+      var rock = base.getObjectByName('M04A_Bedrock');
+      var rim = base.getObjectByName('M04A_Walnut');
+      if (![earth, rock, rim].every(function (o) {
+        return o && o.isMesh && o.geometry.attributes.color;
+      })) return;
+
+      base.name = 'M04A_Wuyi';
+      base.traverse(function (part) {
+        if (part.isMesh) part.castShadow = part.receiveShadow = true;
+      });
+
+      // A fine, non-directional grain keeps the clay readable at counter distance.
+      var grain = makeCanvas(256, 256, function (ctx) {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+        var seed = 143;
+        for (var k = 0; k < 16384; k++) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          ctx.fillStyle = k % 2 ? '#727272' : '#939393';
+          ctx.fillRect(seed >>> 24, (seed >>> 16) & 255, 2, 2);
+        }
+      });
+      var uv = [], pos = earth.geometry.attributes.position;
+      for (var j = 0; j < pos.count; j++) uv.push(pos.getX(j) / 3, pos.getZ(j) / 3);
+      earth.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      var relief = new THREE.CanvasTexture(grain);
+      relief.wrapS = relief.wrapT = THREE.RepeatWrapping;
+      earth.material.bumpMap = relief;
+      earth.material.bumpScale = 0.08;
+      earth.material.needsUpdate = true;
+
+      var table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
+        new THREE.MeshStandardMaterial({color: 0x839993, roughness: 1}));
+      table.rotation.x = -Math.PI / 2;
+      table.position.y = -1.925;
+      table.receiveShadow = true;
+      // Follow the rounded wooden footprint even when shadow maps are disabled.
+      var contact = makeCanvas(512, 512, function (ctx) {
+        ctx.fillStyle = 'rgba(34,23,16,0.055)';
+        for (var ring = 1; ring <= 18; ring++) {
+          ctx.beginPath();
+          var scale = 256 * (1.024 + 0.155 * Math.pow(ring / 18, 2)) / 1.2;
+          for (var i = 0; i < 160; i++) {
+            var a = i * Math.PI / 80, x = Math.cos(a), y = Math.sin(a);
+            var r = scale / Math.pow(Math.pow(Math.abs(x), 3.6) + Math.pow(Math.abs(y), 3.6), 1 / 3.6);
+            ctx.lineTo(256 + x * r, 256 + y * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+      var shadow = new THREE.Mesh(new THREE.PlaneGeometry(9.35 * 2.4, 8.52 * 2.4),
+        new THREE.MeshBasicMaterial({map: canvasTexture(contact), transparent: true, depthWrite: false}));
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = -1.919;
+      base.add(table, shadow);
+      island.add(noRaycast(base));
+      originalGround.concat([seaBase, seaRipple, foamRing, sunPath, sparkleMesh, boat, pier])
+        .forEach(function (o) { o.visible = false; });
+    }
+    if (THREE.GLTFLoader) {
+      new THREE.GLTFLoader().load('assets/models/M04-A_Wuyi_V1.0.glb', mountWuyiBase,
+        undefined, function (e) { console.warn('Using original ground', e); });
+    }
 
     if (THREE.GLTFLoader) {
       var oldSeats = stools.map(function (stool, i) {
