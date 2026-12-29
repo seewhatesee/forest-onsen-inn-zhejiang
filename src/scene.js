@@ -1103,7 +1103,7 @@
     // 树木与花丛
     makePine(-7.6, 0.5, 1.0);
     makeMaple(2.5, -3.9, 1.05);
-    makePine(-2.8, -5.4, 0.95);
+    makePine(-1.48, -6.25, 0.95);
     makeHydrangea(-1.9, -2.0, 0.95);
     makeHydrangea(1.9, -1.9, 0.85);
     makeHydrangea(3.8, -2.9, 0.9);
@@ -2225,6 +2225,46 @@
         }
       });
     });
+    // M01 is authored Y-up, with the entrance toward +Z and the origin at ground level.
+    // Keep the procedural building visible until the entire GLB has decoded.
+    if (THREE.GLTFLoader) {
+      new THREE.GLTFLoader().load('assets/models/M01_Wuyi_V1.0.glb', function (asset) {
+        var house = asset.scene;
+        var silk = null, count = 0;
+        house.traverse(function (part) {
+          if (!part.isMesh) return;
+          count++;
+          part.userData.noRaycast = true;
+          part.castShadow = part.receiveShadow = true;
+          if (part.material.name === 'Silk') {
+            silk = part.material;
+            part.castShadow = false;
+          }
+        });
+        if (!count || !silk) return;
+        house.name = 'M01_Wuyi';
+        house.position.y = 0.07;
+        inn.children.forEach(function (child) { child.visible = false; });
+        inn.add(house);
+        chimePivot.visible = true;
+        chimePivot.position.set(-1.58, 2.81, 2.12);
+        for (var li = 0; li < 2; li++) {
+          var side = li ? 1 : -1;
+          var lamp = lanternLights[li].light;
+          lamp.position.set(side * 2.145, 2.34, 2.30);
+          lamp.visible = true;
+          var glow = lanternHalos[li];
+          inn.add(glow);
+          glow.position.copy(lamp.position);
+        }
+        silk.emissiveIntensity = current.lanternIntensity * 1.15;
+        lanternMeshes.push(silk);
+        inn.userData.model = house.name;
+      }, undefined, function (error) {
+        console.warn('M01 加载失败，继续使用原旅馆', error);
+      });
+    }
+
     aoMesh = instanced(island, new THREE.PlaneGeometry(2, 2),
       new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.68, depthWrite: false }), aoSpecs);
     aoMesh.castShadow = false;
