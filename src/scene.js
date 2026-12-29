@@ -1676,23 +1676,26 @@
         shelfItems[catId] = [];
         var ids = data[catId] || [];
         if (!Array.isArray(ids)) ids = [ids];
-        ids = ids.slice(0, 3);
+        ids = ids.slice(0, 4);
         var n = ids.length;
+        if (n > 2) {
+          var divider = noRaycast(box(1.18, 0.037, 0.54, C.honeyWood));
+          divider.geometry.userData._sceneOwned = true;
+          add(container, divider, 0, 1.66, 0.066);
+        }
         for (var i = 0; i < n; i++) {
           var id = typeof ids[i] === 'string' ? ids[i] : (ids[i] && ids[i].id) || '';
           var item = buildItemSafe(id);
           // 格内成组饱满陈列，体积够大、热区清晰、无立柱遮挡
-          var scale = n === 1 ? 1.85 : n === 2 ? 1.42 : 1.12;
-          var ox = n === 1 ? 0 : (i - (n - 1) / 2) * (n === 2 ? 0.48 : 0.36);
-          var oz = n === 3 && i === 1 ? -0.10 : 0.07;
+          var stacked = n > 2;
+          var size = new THREE.Box3().setFromObject(item).getSize(new THREE.Vector3());
+          var scale = Math.min(n === 1 ? 1.85 : 1.45, (n === 1 ? 1.03 : 0.54) / size.x,
+            (stacked ? 0.415 : 0.86) / size.y, 0.56 / size.z);
+          var ox = n === 1 || (i === 2 && n === 3) ? 0 : (i % 2 ? 0.30 : -0.30);
           var holder = new THREE.Group();
           holder.add(item);
-          holder.position.set(ox, standDeckY + 0.02, oz);
+          holder.position.set(ox, i >= 2 ? 1.685 : standDeckY + 0.01, 0.12);
           holder.scale.setScalar(scale);
-          if (catId === 'food' && id === 'sandwich') {
-            holder.rotation.set(-0.14, -0.32, 0);
-            holder.scale.setScalar(scale * 1.18);
-          }
           setPick(holder, { type: 'item', id: id, category: catId });
           container.add(holder);
           var entry = { id: id, category: catId, group: holder, baseScale: scale };
@@ -1805,6 +1808,44 @@
         });
       }
       return visitorModels[species];
+    }
+
+    var bathers = [];
+    var poolSpots = [[-0.98, -0.13], [0.03, -0.83], [0.86, 0.23]];
+    function setBathGuests(history) {
+      var ids = history.slice(-3);
+      // Reuse remaining guests and their positions, even on consecutive same-species visits.
+      var keep = Math.min(ids.length, bathers.length);
+      while (keep && !bathers.slice(-keep).every(function (b, i) { return b.species === ids[i]; })) keep--;
+      bathers.splice(0, bathers.length - keep).forEach(function (b) {
+        onsen.remove(b.root);
+        disposeOwned(b.root);
+      });
+      ids.slice(keep).forEach(function (species) {
+        var slot = poolSpots.findIndex(function (_, i) {
+          return !bathers.some(function (b) { return b.slot === i; });
+        });
+        var point = poolSpots[slot];
+        var root = new THREE.Group();
+        root.name = 'Bath_' + species;
+        root.position.set(point[0], 0.30, point[1]);
+        root.rotation.y = 0.35 - point[0] * 0.36;
+        onsen.add(root);
+        var entry = {species: species, root: root, slot: slot, age: 0};
+        bathers.push(entry);
+        function place(template) {
+          if (root.parent !== onsen) return;
+          var animal = template ? template.clone(true) : buildAnimalSafe(species).group;
+          var bounds = new THREE.Box3().setFromObject(animal);
+          var dim = bounds.getSize(new THREE.Vector3());
+          var scale = Math.min(0.96 / dim.x, 1.15 / dim.y, 1.16 / dim.z);
+          animal.scale.multiplyScalar(scale);
+          animal.position.y -= (bounds.min.y + dim.y * 0.36) * scale;
+          root.add(noRaycast(animal));
+        }
+        if (THREE.GLTFLoader && CONFIG.animals.indexOf(species) !== -1) visitorModel(species).then(place);
+        else place(null);
+      });
     }
 
     function setGuest(index, species) {
@@ -2151,6 +2192,11 @@
         gull.right.rotation.z = -flap;
       }
 
+      bathers.forEach(function (b) {
+        b.age += step;
+        b.root.position.y = 0.30 + 0.018 * Math.sin(t * 2 + b.slot * 2) - 0.32 * Math.exp(-6 * b.age);
+        b.root.rotation.z = 0.026 * Math.sin(t * 1.2 + b.slot);
+      });
       // 温泉薄汽（轻薄可见）
       for (var ps = 0; ps < steamPuffs.length; ps++) {
         var puff = steamPuffs[ps];
@@ -2330,6 +2376,16 @@
       })) return;
 
       base.name = 'M04A_Wuyi';
+      // Fine mineral grain across the cliff and exposed chips.
+      new THREE.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png', function (tex) {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        [rock, base.getObjectByName('M04A_Gravel')].forEach(function (part) {
+          if (!part || !part.geometry.attributes.uv) return;
+          part.material.bumpMap = tex;
+          part.material.bumpScale = 0.065;
+          part.material.needsUpdate = true;
+        });
+      });
       base.traverse(function (part) {
         if (part.isMesh) part.castShadow = part.receiveShadow = true;
       });
@@ -2351,7 +2407,7 @@
       var relief = new THREE.CanvasTexture(grain);
       relief.wrapS = relief.wrapT = THREE.RepeatWrapping;
       earth.material.bumpMap = relief;
-      earth.material.bumpScale = 0.08;
+      earth.material.bumpScale = 0.025;
       earth.material.needsUpdate = true;
 
       var table = new THREE.Mesh(new THREE.PlaneGeometry(240, 240),
@@ -2384,7 +2440,7 @@
         .forEach(function (o) { o.visible = false; });
     }
     if (THREE.GLTFLoader) {
-      new THREE.GLTFLoader().load('assets/models/M04-A_Wuyi_V1.0.glb', mountWuyiBase,
+      new THREE.GLTFLoader().load('assets/models/M04-A_Wuyi_V1.1.glb', mountWuyiBase,
         undefined, function (e) { console.warn('Using original ground', e); });
     }
 
@@ -2443,6 +2499,7 @@
       setShelfItems: setShelfItems,
       highlightItem: highlightItem,
       setTrayItems: setTrayItems,
+      setBathGuests: setBathGuests,
       setGuest: setGuest,
       removeGuest: removeGuest,
       getGuest: getGuest,

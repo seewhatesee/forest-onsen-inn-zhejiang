@@ -77,6 +77,17 @@
     return s;
   }
 
+  function mandarinVoice() {
+    var voices = global.speechSynthesis.getVoices() || [];
+    var best = null, score = -1;
+    voices.forEach(function (v) {
+      var tag = String(v.lang || '').replace(/_/g, '-').toLowerCase();
+      if (!/^(zh(-hans)?(-cn)?|cmn(-hans)?(-cn)?)$/.test(tag) || /cantonese|粤语|廣東話/i.test(v.name)) return;
+      var value = (/cn$/.test(tag) ? 10 : 0) + (/natural|premium|enhanced|neural/i.test(v.name) ? 5 : 0) + (v.localService ? 1 : 0);
+      if (value > score) { best = v; score = value; }
+    });
+    return best;
+  }
   function pickVoice() {
     if (!speechSupported()) return null;
     var voices = [];
@@ -289,7 +300,7 @@
 
     try {
       var utter = new global.SpeechSynthesisUtterance(said);
-      var voice = pickVoice();
+      var voice = opts.lang === 'zh-CN' ? mandarinVoice() : pickVoice();
       if (voice) {
         utter.voice = voice;
         utter.lang = voice.lang || 'en-AU';
@@ -345,7 +356,7 @@
       // 逐件轻微起伏：相邻两件语速/音高交替，避免同一调子平铺
       var lift = (i % 2 === 0) ? 0 : 0.025;
       speak(phraseText(entry), {
-        style: 'repeat',
+        style: 'repeat', lang: obj.lang,
         rate: num(obj.rate, PROFILES.repeat.rate + (i % 2 ? 0.01 : 0)),
         pitch: num(obj.pitch, PROFILES.repeat.pitch + lift),
         noCancel: true,

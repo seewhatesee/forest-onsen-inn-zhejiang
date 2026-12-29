@@ -17,7 +17,7 @@
   var DEBUG = String(global.location && global.location.search || '').indexOf(CFG.debugQuery || 'debug=1') !== -1;
 
   var ITEM_ICONS = {
-    sandwich: '🥪', steamedbun: '🥟', orangejuice: '🧃', milk: '🥛', soymilk: '🥛',
+    taro: '🥟', wuyang: '🍵', wonton: '🍜', sandwich: '🥪', steamedbun: '🥟', orangejuice: '🧃', milk: '🥛', soymilk: '🥛',
     towel: '🧺', bathbucket: '🪣', sponge: '🧽', pizza: '🍕', noodles: '🍜',
     rice: '🍚', warmsoup: '🍲', greentea: '🍵', blacktea: '🫖', lemonade: '🍋',
     watermelon: '🍉', riceball: '🍙', dango: '🍡', icedmatcha: '🍵', bathbrush: '🪮'
@@ -76,6 +76,7 @@
       servedInSegment: 0,
       coins: 0,
       stickers: [],
+      bathGuests: [],
       stats: {
         byCategory: { food: 0, drink: 0, towel: 0, bath: 0 },
         bySpecies: {},
@@ -104,6 +105,10 @@
     state.servedInSegment = clamp(Math.floor(num(parsed.servedInSegment, 0)), 0, num(CFG.guestsPerSegment, 10) - 1);
     state.coins = Math.max(0, Math.floor(num(parsed.coins, 0)));
     state.stickers = Array.isArray(parsed.stickers) ? parsed.stickers.filter(function (s) { return typeof s === 'string'; }) : [];
+    var allowed = CFG.animals.concat(CFG.wanderers);
+    state.bathGuests = Array.isArray(parsed.bathGuests) ? parsed.bathGuests.filter(function (id) {
+      return allowed.indexOf(id) !== -1;
+    }).slice(-3) : [];
     state.restEndsAt = Math.max(0, num(parsed.restEndsAt, 0));
     muted = !!parsed.muted;
 
@@ -138,6 +143,7 @@
         servedInSegment: state.servedInSegment,
         coins: state.coins,
         stickers: state.stickers.slice(),
+        bathGuests: state.bathGuests.slice(),
         stats: {
           byCategory: copyObj(state.stats.byCategory),
           bySpecies: copyObj(state.stats.bySpecies),
@@ -219,7 +225,7 @@
     });
   }
   function itemsByCategory() {
-    var by = {}, list = unlockedItems(), i, cat, maxPer = CFG.enableExtensionItems === true ? 3 : 99;
+    var by = {}, list = unlockedItems(), i, cat, maxPer = 4;
     (CFG.categories || []).forEach(function (c) { by[c.id] = []; });
     for (i = 0; i < list.length; i++) {
       cat = list[i].category;
@@ -262,9 +268,20 @@
     return Math.random() < 0.5 ? 3 : 4;
   }
 
+  function mandarinItem(item) {
+    var units = {taro:'一盘', wonton:'一碗', towel:'一条', sponge:'一块', bathbucket:'一个'};
+    return (units[item.id] || (item.category === 'drink' ? '一杯' : '一个')) + item.zh;
+  }
+  function mandarinOrder(items) {
+    var parts = items.map(mandarinItem);
+    var last = parts.pop();
+    return pick(['你好，我想要', '麻烦给我', '请给我']) +
+      (parts.length ? parts.join('、') + '和' : '') + last + '，谢谢！';
+  }
   function phraseForItem(item) {
+    if (item.phrase) return item.phrase;
     var en = String(item.en || '').toLowerCase();
-    if (item.category === 'drink' || /(juice|milk|tea|soup|lemonade)/.test(en)) {
+    if (item.category === 'drink' || en === 'warm soup') {
       return 'some ' + en;
     }
     return (/^[aeiou]/.test(en) ? 'an ' : 'a ') + en;
@@ -350,7 +367,7 @@
 
   /* ---------- 语音与暂停耐心 ---------- */
   function isPaused() {
-    return !!(observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -432,7 +449,7 @@
     var items = guest.order;
     // 传对象给音频模块，可逐件微调语速/音高；en 保留裸词便于调试与兜底
     var phrases = items.map(function (it, i) {
-      return { text: spellTextFor(it, i, items.length), en: it.en };
+      return { text: guest.lang === 'zh-CN' ? mandarinItem(it) + '。' : spellTextFor(it, i, items.length), lang: guest.lang, en: it.en };
     });
     var phraseTexts = phrases.map(function (p) { return p.text; });
     beginSpellOut();
@@ -462,7 +479,7 @@
         setTimeout(function () {
           if (pauseReasons.spell) {
             onItem(i);
-            speakGuarded(phraseTexts[i], { style: 'repeat' });
+            speakGuarded(phraseTexts[i], { lang: guest.lang, style: 'repeat' });
           }
         }, i * 1700);
       });
@@ -473,7 +490,7 @@
     var guest = activeGuest();
     if (!guest) return;
     clearHintPause();
-    speakGuarded(guest.phrase, { rate: speechRate(), style: 'order' });
+    speakGuarded(guest.phrase, { lang: guest.lang, rate: speechRate(), style: 'order' });
   }
 
   /* ---------- 座位、客人与补位 ---------- */
@@ -515,7 +532,7 @@
     if (activeIndex === index) {
       if (seats[1 - index]) {
         activeIndex = 1 - index;
-        speakGuarded(seats[activeIndex].phrase, { rate: speechRate(), style: 'order' });
+        speakGuarded(seats[activeIndex].phrase, { lang: seats[activeIndex].lang, rate: speechRate(), style: 'order' });
       }
       tray = [];
       syncTray();
@@ -543,6 +560,7 @@
     }
     var sp = validSpecies(species || pick(pool.length ? pool : (CFG.animals || ['tanuki'])));
     var order = generateOrder();
+    var lang = Math.random() < CFG.mandarinChance ? 'zh-CN' : 'en-AU';
     var pMax = patienceFor();
     var returned = safeCall(world, 'setGuest', [index, sp]);
     var obj = safeCall(world, 'getGuest', [index]) || returned || null;
@@ -553,7 +571,8 @@
       index: index,
       species: sp,
       order: order,
-      phrase: buildOrderPhrase(order),
+      lang: lang,
+      phrase: lang === 'zh-CN' ? mandarinOrder(order) : buildOrderPhrase(order),
       patience: pMax,
       patienceMax: pMax,
       wrongAttempts: 0,
@@ -563,7 +582,7 @@
     spawnCount += 1;
     safeCall(world, 'highlightItem', [order[0] ? order[0].id : '', 1.0]);
     // 仅播报当前选中客人的订单，避免双客人同时入座时 TTS 互相 cancel
-    if (index === activeIndex) speakGuarded(seat.phrase, { rate: speechRate(), style: 'order' });
+    if (index === activeIndex) speakGuarded(seat.phrase, { lang: seat.lang, rate: speechRate(), style: 'order' });
     refreshUI(true);
     return seat;
   }
@@ -704,7 +723,7 @@
     if (!g) return;
     ensureTrayForActive();
 
-    speakGuarded(spellTextFor(item, 0, 1), { style: 'pick' });
+    speakGuarded(g.lang === 'zh-CN' ? mandarinItem(item) : spellTextFor(item, 0, 1), { lang: g.lang, style: 'pick' });
     safeCall(world, 'highlightItem', [item.id, 2.2]);
     safeCall(audio, 'sfx', ['pick']);
 
@@ -743,7 +762,7 @@
     clearHintPause();
     activeIndex = i;
     ensureTrayForActive();
-    speakGuarded(seats[i].phrase, { rate: speechRate(), style: 'order' });
+    speakGuarded(seats[i].phrase, { lang: seats[i].lang, rate: speechRate(), style: 'order' });
     refreshUI(true);
   }
 
@@ -817,11 +836,15 @@
   function handleSuccess(index, g) {
     stopAllSpeech();
     clearHintPause();
+    // Persist at settlement. Move the guest after the counter farewell completes.
+    state.bathGuests = state.bathGuests.concat(g.species).slice(-3);
+    var latestBath = state.bathGuests.slice();
+    setTimeout(function () { safeCall(world, 'setBathGuests', [latestBath]); }, 970);
     state.coins += 1;
     state.stats.bySpecies[g.species] = num(state.stats.bySpecies[g.species], 0) + 1;
     g.order.forEach(function (it) {
       state.stats.byCategory[it.category] = num(state.stats.byCategory[it.category], 0) + 1;
-      state.stats.words[it.id] = num(state.stats.words[it.id], 0) + 1;
+      if (g.lang !== 'zh-CN') state.stats.words[it.id] = num(state.stats.words[it.id], 0) + 1;
     });
     state.wrongAttempts[index] = 0;
     state.servedInSegment += 1;
@@ -1034,7 +1057,7 @@
         species: s.species,
         speciesZh: ANIMAL_ZH[s.species] || s.species,
         active: i === activeIndex,
-        orderText: s.phrase,
+        lang: s.lang, orderText: s.phrase,
         items: s.order.map(function (it) { return copyObj(it); }),
         en: s.phrase,
         phrase: s.phrase,
@@ -1125,6 +1148,8 @@
     onTrayItemClick: removeTraySlot,
     onRemoveTrayItem: removeTraySlot,
     onReturnItem: removeTraySlot,
+    onOpenStickers: openStickerBook,
+    onCloseStickers: closeStickerBook,
     onStickerBook: toggleStickerBook,
     onToggleStickerBook: toggleStickerBook,
     onOpenStickerBook: openStickerBook,
@@ -1265,7 +1290,7 @@
           index: s.index,
           species: s.species,
           order: s.order.map(function (it) { return it.id; }),
-          phrase: s.phrase,
+          lang: s.lang, phrase: s.phrase,
           patience: s.patience,
           patienceMax: s.patienceMax,
           patienceRatio: clamp(s.patience / s.patienceMax, 0, 1),
@@ -1362,6 +1387,7 @@
     loadState();
     var container = global.document && (global.document.getElementById('app') || global.document.body);
     world = FSI.World && typeof FSI.World.create === 'function' ? FSI.World.create(container) : null;
+    safeCall(world, 'setBathGuests', [state.bathGuests.slice()]);
     audio = FSI.Audio || null;
     var uiInit = safeCall(FSI.UI, 'init', [callbacks]);
     UI = (uiInit && (typeof uiInit === 'object' || typeof uiInit === 'function')) ? uiInit : (FSI.UI || null);

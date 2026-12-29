@@ -220,6 +220,41 @@
   // ---------------------------------------------------------------------------
   var ITEM_BUILDERS = {};
 
+  ITEM_BUILDERS.taro = function () {
+    var g = makePlate(0.247, 0x32685e);
+    for (var i = -1; i <= 1; i++) {
+      var dumpling = group(g, i * 0.123, 0.096, i ? -0.028 : 0.045);
+      dumpling.rotation.y = i * 0.32;
+      ellip(dumpling, 0xffe5bd, 0.072, 0.066, 0.121, 0, 0, 0);
+      for (var j = -2; j <= 2; j++) {
+        ellip(dumpling, 0xfff2d9, 0.019, 0.026, 0.028, 0, 0.058 - j*j*0.004, j*0.041, 0, 0.38, 0);
+      }
+    }
+    return g;
+  };
+  ITEM_BUILDERS.wonton = function () {
+    var g = makeBowl(0.232, 0.21, 0xfff4df, 0x33578b);
+    add(g, cylGeo(0.20, 0.18, 0.012, 24), 0xe9ae57, 0, 0.191, 0);
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2;
+      var parcel = group(g, Math.cos(a)*0.114, 0.206, Math.sin(a)*0.114);
+      parcel.rotation.y = a;
+      ellip(parcel, 0xffe3aa, 0.068, 0.05, 0.061, 0, 0, 0);
+      add(parcel, torusGeo(0.055, 0.018, 6, 14, 4.2), 0xfff0c7, 0, 0.033, 0, 1.2, a, 0);
+      ellip(parcel, 0x49823a, 0.026, 0.009, 0.012, 0.048, 0.048, 0.03);
+    }
+    return g;
+  };
+  ITEM_BUILDERS.wuyang = function () {
+    var g = makePlate(0.211, 0x78ada2);
+    var cup = makeBowl(0.177, 0.218, 0xa6d8c7, 0xfff6ce);
+    cup.position.y = 0.035;
+    g.add(cup);
+    add(g, cylGeo(0.15, 0.14, 0.01, 24), 0xaac043, 0, 0.237, 0);
+    for (var i = -1; i <= 1; i++) ellip(g, 0x4b7e39, 0.016, 0.007, 0.051, i*0.05, 0.246, 0, 0, i*0.61, 0);
+    return g;
+  };
+
   ITEM_BUILDERS.sandwich = function () {
     var g = group(null), y = 0;
     var layers = [
@@ -1015,7 +1050,7 @@
   // 接口挂载
   // ---------------------------------------------------------------------------
   var ITEM_IDS = [
-    'sandwich', 'steamedbun', 'orangejuice', 'milk', 'soymilk', 'towel', 'bathbucket', 'sponge',
+    'taro', 'wonton', 'wuyang', 'sandwich', 'steamedbun', 'orangejuice', 'milk', 'soymilk', 'towel', 'bathbucket', 'sponge',
     'pizza', 'noodles', 'rice', 'warmsoup', 'greentea', 'blacktea', 'lemonade', 'watermelon',
     'riceball', 'dango', 'icedmatcha', 'bathbrush'
   ];

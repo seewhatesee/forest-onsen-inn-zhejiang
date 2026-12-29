@@ -21,7 +21,7 @@
   var currentMuted = false;
 
   var ITEM_ICONS = {
-    sandwich: '🥪', steamedbun: '🥟', orangejuice: '🧃', milk: '🥛',
+    taro: '🥟', wuyang: '🍵', wonton: '🍜', sandwich: '🥪', steamedbun: '🥟', orangejuice: '🧃', milk: '🥛',
     soymilk: '🥛', towel: '🧺', bathbucket: '🪣', sponge: '🧽',
     pizza: '🍕', noodles: '🍜', rice: '🍚', warmsoup: '🍲',
     greentea: '🍵', blacktea: '🍵', lemonade: '🍋', watermelon: '🍉',
@@ -340,6 +340,8 @@
     refs.guestName.textContent = visitor ? visitor[0] : active.name || SPECIES_ZH[species] || '森林小客人';
     refs.guestSub.textContent = (SPECIES_EN[species] || 'Guest') + ' · ' + (visitor ? visitor[1] : '请听一听');
     refs.waitBadge.textContent = wsActive.badge;
+    refs.guestSub.textContent = (active.lang === 'zh-CN' ? '普通话' : 'EN') + ' · ' + refs.guestSub.textContent;
+    refs.orderText.lang = active.lang || 'en-AU';
     refs.orderText.textContent = active.orderText || active.phrase || active.en || active.text || 'Hello! Listen carefully~';
   }
 
@@ -588,7 +590,7 @@
       audio.setVoicePreference(chosen);
       var info = audio.getVoiceInfo();
       menu.textContent = '';
-      menu.add(new Option('自动音色' + (info && !chosen ? ' · ' + info.name : ''), ''));
+      menu.add(new Option('英语自动' + (info && !chosen ? ' · ' + info.name : ''), ''));
       list.forEach(function (v) { menu.add(new Option(v.name + ' · ' + v.lang, v.name)); });
       menu.value = chosen;
       menu.title = info ? info.name + ' · ' + info.lang : '设备默认英语音色';

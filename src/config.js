@@ -62,8 +62,12 @@
     patience: { early: 75, mid: 68, late: 60 },
     maxWrongAttempts: 3,
 
-    // 核心 8 件物品（食物 2 + 饮品 3 + 毛巾 1 + 浴具 2）
+    // 每次入座选定一种语言，整单保持一致
+    mandarinChance: 0.30,
     items: [
+      { id: 'taro', en: 'Wuyi taro dumplings', zh: '武义芋饺', phrase: 'a plate of Wuyi taro dumplings', category: 'food', unlockDay: 1, culture: 'CN' },
+      { id: 'wuyang', en: 'Wuyang Chunyu tea', zh: '武阳春雨茶', phrase: 'a cup of Wuyang Chunyu tea', category: 'drink', unlockDay: 1, culture: 'CN' },
+      { id: 'wonton', en: 'Xuanping wontons', zh: '宣平馄饨', phrase: 'a bowl of Xuanping wontons', category: 'food', unlockDay: 2, culture: 'CN' },
       { id: 'sandwich',   en: 'Sandwich',      zh: '三明治',   category: 'food',   unlockDay: 1, culture: 'AU', color: 0xF2D28B },
       { id: 'steamedbun', en: 'Steamed bun',   zh: '馒头',     category: 'food',   unlockDay: 2, culture: 'CN', color: 0xF7F0DD },
       { id: 'orangejuice',en: 'Orange juice',  zh: '橙汁',     category: 'drink',  unlockDay: 1, culture: 'AU', color: 0xFFA93B },
