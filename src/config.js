@@ -97,7 +97,7 @@
       { id: 'bath',  en: 'Bath',  zh: '浴具', x:  1.95, icon: 'bucket' }
     ],
 
-    animals: ['tanuki', 'bunny', 'hedgehog', 'fox', 'deer'],
+    animals: ['tanuki', 'bunny', 'hedgehog', 'fox', 'deer', 'treefrog'],
     wanderers: ['squirrel', 'duck', 'seagull'],
 
     stickers: [

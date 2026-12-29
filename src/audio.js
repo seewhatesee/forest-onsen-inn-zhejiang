@@ -1,5 +1,9 @@
-/* 《森林温泉旅馆 · 夏日海岛篇》音频模块
-   - Web Speech API 英语朗读（优先 en-AU，回退 en-US；默认 rate 0.85 / pitch 1.05）
+/* 《森林温泉旅馆 · 夏日海岛篇》音频模块（语音自然度迭代）
+   - Web Speech API 英语朗读：按质量评分优选英语 voice（enhanced / neural / 自然音色），
+     兼容 macOS / Chrome / Edge 的 voiceschanged 异步加载，可指定偏好音色
+   - 语境化韵律：order / greeting / farewell / repeat / pick / praise / gentle
+     各自 rate、pitch 与柔和停顿，不再全程固定 rate=0.85 / pitch=1.05
+   - speakSequence：整段只打断一次，逐件连续朗读 + 轻微音高起伏，不再逐段 cancel 硬切
    - WebAudio 合成柔和音效，音量 <= 0.12，绝无失败音或警报音
    - 语音不可用时仍通过 onend 推进逻辑，不卡死
 */
@@ -13,10 +17,36 @@
   var runCounter = 0;          // 序列级令牌，stopSpeech 使其失效
   var activeRun = 0;
   var fallbackTimer = null;
+  var runTimer = null;
   var audioCtx = null;
   var masterGain = null;
+  var cachedVoice = null;
+  var voicePreference = '';
 
   var MAX_VOLUME = 0.11;       // 柔和上限，严格 <= 0.12
+
+  // 语速仍慢于常速（便于儿童听懂），但不一字一顿；音高贴近自然声，仅问候/表扬略上扬
+  var PROFILES = {
+    order:    { rate: 0.90, pitch: 1.00, gap: 0 },
+    greeting: { rate: 0.92, pitch: 1.07, gap: 0 },
+    farewell: { rate: 0.90, pitch: 1.06, gap: 0 },
+    repeat:   { rate: 0.84, pitch: 1.02, gap: 260 },
+    pick:     { rate: 0.86, pitch: 1.02, gap: 0 },
+    praise:   { rate: 0.92, pitch: 1.09, gap: 0 },
+    gentle:   { rate: 0.88, pitch: 1.00, gap: 0 },
+    plain:    { rate: 0.90, pitch: 1.00, gap: 0 }
+  };
+
+  function hasOwn(obj, key) {
+    return !!(obj && Object.prototype.hasOwnProperty.call(obj, key));
+  }
+  function num(v, d) {
+    var n = Number(v);
+    return isFinite(n) && n > 0 ? n : d;
+  }
+  function profileOf(style) {
+    return hasOwn(PROFILES, style) ? PROFILES[style] : PROFILES.plain;
+  }
 
   function speechSupported() {
     try {
@@ -26,31 +56,73 @@
     }
   }
 
+  /* ---------- 音色优选 ---------- */
+  function voiceScore(v) {
+    var lang = String(v.lang || '').toLowerCase().replace('_', '-');
+    var name = String(v.name || '');
+    var s;
+    if (lang.indexOf('en') !== 0) return -1;      // 非英语淘汰
+    if (lang === 'en-au') s = 30;                  // 澳式设定优先
+    else if (lang === 'en-us') s = 22;
+    else s = 10;
+    if (/(natural|neural|premium|enhanced|siri|online)/i.test(name)) s += 55;
+    if (/(google|microsoft)/i.test(name)) s += 20;
+    if (/^samantha/i.test(name)) s += 18;         // macOS 上较自然的女声
+    if (/^daniel/i.test(name)) s += 12;
+    if (/^karen/i.test(name)) s += 8;
+    if (/^alex/i.test(name)) s -= 6;              // 偏播报腔
+    if (/(compact|eloquence|fred|junior|organ|reed|rocko|sandy|shelley|albert|bad news)/i.test(name)) s -= 25;
+    if (v.localService) s += 4;                   // 离线可用优先（弱权重）
+    if (v.default) s += 2;
+    return s;
+  }
+
   function pickVoice() {
     if (!speechSupported()) return null;
     var voices = [];
     try { voices = global.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
     if (!voices.length) return null;
 
-    var i, v, lang;
-    // 1) 优先 en-AU
-    for (i = 0; i < voices.length; i++) {
-      v = voices[i];
-      lang = (v.lang || '').toLowerCase();
-      if (lang === 'en-au' || lang.indexOf('en-au') === 0) return v;
+    var i, v, s, best = null, bestScore = -1;
+    if (cachedVoice) {
+      for (i = 0; i < voices.length; i++) {
+        if (voices[i] === cachedVoice) return cachedVoice;
+      }
+      cachedVoice = null;
     }
-    // 2) 回退 en-US
-    for (i = 0; i < voices.length; i++) {
-      v = voices[i];
-      lang = (v.lang || '').toLowerCase();
-      if (lang === 'en-us' || lang.indexOf('en-us') === 0) return v;
+    if (voicePreference) {
+      var pref = String(voicePreference).toLowerCase();
+      for (i = 0; i < voices.length; i++) {
+        if (voices[i].name === voicePreference && /^en([-_]|$)/i.test(voices[i].lang)) {
+          cachedVoice = voices[i];
+          return cachedVoice;
+        }
+      }
+      for (i = 0; i < voices.length; i++) {
+        if (/^en([-_]|$)/i.test(voices[i].lang) && String(voices[i].name || '').toLowerCase().indexOf(pref) !== -1) {
+          cachedVoice = voices[i];
+          return cachedVoice;
+        }
+      }
     }
-    // 3) 其他英语声音
     for (i = 0; i < voices.length; i++) {
-      v = voices[i];
-      if ((v.lang || '').toLowerCase().indexOf('en') === 0) return v;
+      s = voiceScore(voices[i]);
+      if (s > bestScore) { bestScore = s; best = voices[i]; }
     }
-    return null;
+    cachedVoice = bestScore >= 0 ? best : null;
+    return cachedVoice;
+  }
+
+  // voiceschanged 在 macOS / Chrome 上是异步触发的，触发后重新评分
+  if (speechSupported()) {
+    try {
+      if (typeof global.speechSynthesis.addEventListener === 'function') {
+        global.speechSynthesis.addEventListener('voiceschanged', function () { cachedVoice = null; });
+      } else if ('onvoiceschanged' in global.speechSynthesis) {
+        global.speechSynthesis.onvoiceschanged = function () { cachedVoice = null; };
+      }
+      global.speechSynthesis.getVoices();   // 预热，促使浏览器加载 voice 列表
+    } catch (e) { /* ignore */ }
   }
 
   function clearFallback() {
@@ -59,7 +131,12 @@
       fallbackTimer = null;
     }
   }
-
+  function clearRunTimer() {
+    if (runTimer !== null) {
+      global.clearTimeout(runTimer);
+      runTimer = null;
+    }
+  }
   function safeCallback(fn) {
     if (typeof fn === 'function') {
       try { fn(); } catch (e) { /* 不让回调异常阻断游戏 */ }
@@ -169,6 +246,7 @@
     runCounter += 1;
     activeRun = runCounter;
     clearFallback();
+    clearRunTimer();
     if (speechSupported()) {
       try { global.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     }
@@ -179,18 +257,21 @@
     var mySeq = ++seq;
     clearFallback();
 
-    if (speechSupported()) {
+    // noCancel 用于队列内连续朗读：整段序列只在开始时打断一次，避免逐件硬切
+    if (!opts.noCancel && speechSupported()) {
       try {
-        // 若浏览器因自动播放策略挂起，尝试在用户手势上下文中恢复
         if (global.speechSynthesis.paused) global.speechSynthesis.resume();
         global.speechSynthesis.cancel();
+        // 部分 Chrome 版本 cancel 后会残留 paused 状态，补一次 resume
+        if (global.speechSynthesis.paused) global.speechSynthesis.resume();
       } catch (e) { /* ignore */ }
     }
 
-    var rate = opts.rate === undefined || opts.rate === null ? 0.85 : Number(opts.rate);
-    var pitch = opts.pitch === undefined || opts.pitch === null ? 1.05 : Number(opts.pitch);
-    if (!isFinite(rate) || rate <= 0) rate = 0.85;
-    if (!isFinite(pitch) || pitch <= 0) pitch = 1.05;
+    var prof = profileOf(opts.style || opts.profile);
+    var rate = num(opts.rate, prof.rate);
+    var pitch = num(opts.pitch, prof.pitch);
+    if (rate > 2) rate = prof.rate;
+    if (pitch > 2) pitch = prof.pitch;
 
     var said = text == null ? '' : String(text);
 
@@ -213,11 +294,11 @@
         utter.voice = voice;
         utter.lang = voice.lang || 'en-AU';
       } else {
-        utter.lang = 'en-AU';
+        utter.lang = opts.lang || 'en-AU';
       }
       utter.rate = rate;
       utter.pitch = pitch;
-      utter.volume = 1;
+      utter.volume = 0.94;   // 略柔，避免朗读过于"冲"
 
       utter.onend = finish;
       utter.onerror = finish; // cancel / synthesis-unavailable 均正常推进
@@ -225,7 +306,7 @@
       global.speechSynthesis.speak(utter);
 
       // 兜底：部分浏览器不触发 onend，按文本长度估算安全超时
-      var estimated = Math.max(1500, said.length * 105 / rate) + 1800;
+      var estimated = Math.max(1500, said.length * 100 / rate) + 1800;
       fallbackTimer = global.setTimeout(finish, estimated);
     } catch (e) {
       fallbackTimer = global.setTimeout(finish, 40);
@@ -259,10 +340,29 @@
       if (typeof onItem === 'function') {
         try { onItem(i, list[i]); } catch (e) { /* ignore */ }
       }
-      speak(phraseText(list[i]), {
+      var entry = list[i];
+      var obj = (entry && typeof entry === 'object') ? entry : {};
+      // 逐件轻微起伏：相邻两件语速/音高交替，避免同一调子平铺
+      var lift = (i % 2 === 0) ? 0 : 0.025;
+      speak(phraseText(entry), {
+        style: 'repeat',
+        rate: num(obj.rate, PROFILES.repeat.rate + (i % 2 ? 0.01 : 0)),
+        pitch: num(obj.pitch, PROFILES.repeat.pitch + lift),
+        noCancel: true,
         onend: function () {
           if (myRun !== activeRun) return;
-          next(i + 1);
+          var gap = num(obj.gap, PROFILES.repeat.gap);
+          // num() 不接受 0，需单独还原"无停顿"
+          if (obj.gap === 0) gap = 0;
+          if (gap > 0) {
+            runTimer = global.setTimeout(function () {
+              runTimer = null;
+              if (myRun !== activeRun) return;
+              next(i + 1);
+            }, gap);
+          } else {
+            next(i + 1);
+          }
         }
       });
     }
@@ -278,6 +378,16 @@
   function isMuted() { return muted; }
   function isSpeechAvailable() { return speechSupported(); }
 
+  // 调试 / 家长可选：按名称片段指定音色，例如 'Samantha'、'Google US English'
+  function setVoicePreference(fragment) {
+    voicePreference = String(fragment || '');
+    cachedVoice = null;
+  }
+  function getVoiceInfo() {
+    var v = pickVoice();
+    return v ? { name: v.name, lang: v.lang, localService: !!v.localService } : null;
+  }
+
   FSI.Audio = {
     speak: speak,
     speakSequence: speakSequence,
@@ -285,6 +395,8 @@
     sfx: sfx,
     setMuted: setMuted,
     isMuted: isMuted,
-    isSpeechAvailable: isSpeechAvailable
+    isSpeechAvailable: isSpeechAvailable,
+    setVoicePreference: setVoicePreference,
+    getVoiceInfo: getVoiceInfo
   };
 })(window);

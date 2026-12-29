@@ -1548,7 +1548,7 @@
     // ---------- 资产防御性构建 ----------
     function buildAnimalSafe(species) {
       var A = FSI && FSI.Assets;
-      if (A && typeof A.buildAnimal === 'function') {
+      if (species !== 'treefrog' && A && typeof A.buildAnimal === 'function') {
         try {
           var ctrl = A.buildAnimal(species);
           if (ctrl && ctrl.group && ctrl.group.isObject3D) {
@@ -1559,7 +1559,7 @@
       }
       // 兜底小动物
       var g = new THREE.Group();
-      var col = species === 'bunny' ? 0xF7F3EB : species === 'fox' ? 0xE8915A :
+      var col = species === 'treefrog' ? 0x84B851 : species === 'bunny' ? 0xF7F3EB : species === 'fox' ? 0xE8915A :
         species === 'deer' ? 0xCFA073 : species === 'duck' ? 0xFFF7D8 :
         species === 'seagull' ? 0xFFFFFF : 0xA87A52;
       add(g, sph(0.32, col, { detail: 1 }), 0, 0.38, 0);
@@ -1785,6 +1785,26 @@
       });
     }
 
+    // Keep the existing click targets and controller identity during asynchronous swaps.
+    var visitorModels = Object.create(null);
+    function visitorModel(species) {
+      if (!visitorModels[species]) {
+        visitorModels[species] = new Promise(function (resolve, reject) {
+          new THREE.GLTFLoader().load('assets/models/M03/' + species + '.glb', function (asset) {
+            asset.scene.traverse(function (o) {
+              if (o.isMesh) o.castShadow = o.receiveShadow = true;
+            });
+            resolve(asset.scene);
+          }, undefined, reject);
+        }).catch(function (error) {
+          delete visitorModels[species];
+          console.warn('Visitor unavailable', species, error);
+          return null;
+        });
+      }
+      return visitorModels[species];
+    }
+
     function setGuest(index, species) {
       if (index !== 0 && index !== 1) return null;
       removeGuest(index);
@@ -1802,6 +1822,32 @@
       slot.stool.add(g);
       slot.controller = ctrl;
       slot.group = g;
+      if (THREE.GLTFLoader && /^(tanuki|deer|hedgehog|fox|bunny|treefrog)$/.test(species)) {
+        var pose = 'idle', previousPose = ctrl.setPose;
+        ctrl.setPose = function (name) {
+          pose = name;
+          if (previousPose) previousPose.call(ctrl, name);
+        };
+        visitorModel(species).then(function (template) {
+          if (!template || slot.group !== g) return;
+          var model = template.clone(true);
+          clearGroup(g);
+          g.add(model);
+          g.scale.setScalar(1);
+          g.rotation.set(0, 0, 0);
+          var y = species === 'hedgehog' ? 0.59207 : 0.576;
+          g.position.set(0, y, 0);
+          setPick(g, { type: 'guest', index: index, species: species });
+          previousPose = null;
+          ctrl.update = function (dt, t) {
+            var phase = t * 2.6 + index;
+            model.scale.y = 1 + Math.sin(phase) * 0.012;
+            model.rotation.z = pose === 'wave' ? 0.12 * Math.sin(t * 9) : 0;
+            model.rotation.x = pose === 'sad' ? 0.14 : pose === 'order' || pose === 'pet' ? 0.05 * Math.sin(t * 6) : 0;
+            model.position.y = pose === 'happy' ? Math.abs(Math.sin(t * 8)) * 0.12 : 0;
+          };
+        });
+      }
       if (slot.bubble) slot.bubble.visible = true;
       refreshInteractables();
       return { controller: ctrl, group: g };
@@ -2271,6 +2317,42 @@
     aoMesh.receiveShadow = false;
     aoMesh.renderOrder = 1;
 
+    if (THREE.GLTFLoader) {
+      var oldSeats = stools.map(function (stool, i) {
+        return stool.children.filter(function (child) { return child !== guestSlots[i].bubble; });
+      });
+      new THREE.GLTFLoader().load('assets/models/M02_Wuyi.glb', function (asset) {
+        var furniture = asset.scene, seatParts = [[], []];
+        furniture.traverse(function (o) {
+          if (!o.isMesh) return;
+          o.castShadow = o.receiveShadow = true;
+          if (/^StoolLeft/.test(o.name)) seatParts[0].push(o);
+          if (/^StoolRight/.test(o.name)) seatParts[1].push(o);
+        });
+        if (!seatParts[0].length || !seatParts[1].length) return;
+        island.add(furniture);
+        island.updateWorldMatrix(true, true);
+        seatParts.forEach(function (parts, i) {
+          oldSeats[i].forEach(function (part) { part.visible = false; });
+          parts.forEach(function (part) {
+            stools[i].attach(part);
+            setPick(part, {type: 'seat', index: i});
+          });
+        });
+        counter.children.forEach(function (child) { child.visible = child === basket; });
+        cabinet.visible = false;
+        // Preserve item groups. Only the four category targets move onto the new shelf.
+        var proxy = new THREE.MeshBasicMaterial({visible: false});
+        categories.forEach(function (cat, i) {
+          var frame = new THREE.Group();
+          add(island, frame, shelfStandX[i], 0, shelfStandZ);
+          add(frame, new THREE.Mesh(new THREE.BoxGeometry(1.29, 1.05, 0.06), proxy), 0, 1.68, -0.32);
+          add(frame, new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.52, 0.1), proxy), 0, 2.53, 0.3);
+          shelfFrames[cat.id] = setPick(frame, {type: 'shelf', category: cat.id});
+        });
+        refreshInteractables();
+      }, undefined, function (e) { console.warn('Using original furniture', e); });
+    }
     refreshInteractables();
     renderer.render(scene, camera);
     global.FSI._world = {

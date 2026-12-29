@@ -25,7 +25,7 @@
   var CATEGORY_ICONS = { food: '🥪', drink: '🧃', towel: '🧺', bath: '🪣' };
   var SEGMENT_ZH = { morning: '清晨', afternoon: '午后', dusk: '黄昏', night: '夜晚' };
   var ANIMAL_ZH = {
-    tanuki: '小狸猫', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸', deer: '小鹿',
+    treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸', deer: '小鹿',
     squirrel: '小角鼠', duck: '小白鸭', seagull: '小海鸥'
   };
 
@@ -269,6 +269,12 @@
     }
     return (/^[aeiou]/.test(en) ? 'an ' : 'a ') + en;
   }
+  // 开场白轮换，避免每单都是同一句"复读机"；关键词与冠词/量词保持不变
+  var ORDER_OPENERS = [
+    'Hello! I\'d like ',
+    'Hi there! Could I have ',
+    'Hi! I\'d like '
+  ];
   function buildOrderPhrase(items) {
     var parts = items.map(phraseForItem), sentence, last;
     if (parts.length === 0) return 'Hello! Something nice, please.';
@@ -277,7 +283,17 @@
       last = parts.pop();
       sentence = parts.join(', ') + ' and ' + last;
     }
-    return 'Hello! I\'d like ' + sentence + ', please.';
+    return pick(ORDER_OPENERS) + sentence + ', please.';
+  }
+
+  // 逐件复述文本：完整短句代替裸词，冠词/量词与订单句一致，既有语调又保留关键词
+  function lowerFirst(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+  function spellTextFor(item, i, total) {
+    var p = phraseForItem(item);
+    p = p.charAt(0).toUpperCase() + p.slice(1);
+    if (i === 0) return p + '.';
+    if (i === total - 1) return 'And ' + lowerFirst(p) + ', please.';
+    return 'And ' + lowerFirst(p) + '.';
   }
 
   function generateOrder() {
@@ -320,9 +336,10 @@
 
   function speechRate() {
     var n = totalServedCount();
-    if (state.day <= 1 && n < 6) return 0.80;
-    if (state.day <= 2) return 0.85;
-    return state.day === 3 ? 0.88 : 0.90;
+    // 仍慢于常速便于听懂，但不再低到"一字一顿"；自然度主要交给音色与韵律
+    if (state.day <= 1 && n < 6) return 0.86;
+    if (state.day <= 2) return 0.90;
+    return state.day === 3 ? 0.92 : 0.93;
   }
   function patienceFor() {
     var n = totalServedCount();
@@ -373,8 +390,10 @@
     };
     wrapped.onDone = wrapped.onEnd;
     wrapped.onend = wrapped.onEnd;
-    wrapped.rate = num(opts.rate, speechRate());
-    wrapped.pitch = num(opts.pitch, 1.05);
+    // style 决定语境韵律（rate/pitch）；仅在显式给出时覆盖，避免把 pitch 一律钳成 1.05 的卡通音
+    wrapped.style = opts.style || 'plain';
+    if (opts.rate !== undefined && opts.rate !== null) wrapped.rate = num(opts.rate, speechRate());
+    if (opts.pitch !== undefined && opts.pitch !== null) wrapped.pitch = num(opts.pitch, 1.0);
     wrapped.lang = opts.lang || 'en-AU';
     if (shouldPause) {
       speechWatchdog = setTimeout(function () {
@@ -411,12 +430,17 @@
     var guest = activeGuest();
     if (!guest) return;
     var items = guest.order;
-    var phrases = items.map(function (it) { return it.en; });
+    // 传对象给音频模块，可逐件微调语速/音高；en 保留裸词便于调试与兜底
+    var phrases = items.map(function (it, i) {
+      return { text: spellTextFor(it, i, items.length), en: it.en };
+    });
+    var phraseTexts = phrases.map(function (p) { return p.text; });
     beginSpellOut();
     var onItem = function (idxOrPhrase) {
-      var idx = typeof idxOrPhrase === 'number'
-        ? idxOrPhrase
-        : phrases.indexOf(idxOrPhrase);
+      var idx;
+      if (typeof idxOrPhrase === 'number') idx = idxOrPhrase;
+      else if (idxOrPhrase && typeof idxOrPhrase === 'object') idx = phrases.indexOf(idxOrPhrase);
+      else idx = phraseTexts.indexOf(idxOrPhrase);
       if (idx < 0) idx = 0;
       highlightSpellItem(idx, items);
     };
@@ -438,7 +462,7 @@
         setTimeout(function () {
           if (pauseReasons.spell) {
             onItem(i);
-            speakGuarded(p, { rate: speechRate() });
+            speakGuarded(phraseTexts[i], { style: 'repeat' });
           }
         }, i * 1700);
       });
@@ -449,7 +473,7 @@
     var guest = activeGuest();
     if (!guest) return;
     clearHintPause();
-    speakGuarded(guest.phrase, { rate: speechRate() });
+    speakGuarded(guest.phrase, { rate: speechRate(), style: 'order' });
   }
 
   /* ---------- 座位、客人与补位 ---------- */
@@ -491,7 +515,7 @@
     if (activeIndex === index) {
       if (seats[1 - index]) {
         activeIndex = 1 - index;
-        speakGuarded(seats[activeIndex].phrase, { rate: speechRate() });
+        speakGuarded(seats[activeIndex].phrase, { rate: speechRate(), style: 'order' });
       }
       tray = [];
       syncTray();
@@ -539,7 +563,7 @@
     spawnCount += 1;
     safeCall(world, 'highlightItem', [order[0] ? order[0].id : '', 1.0]);
     // 仅播报当前选中客人的订单，避免双客人同时入座时 TTS 互相 cancel
-    if (index === activeIndex) speakGuarded(seat.phrase, { rate: speechRate() });
+    if (index === activeIndex) speakGuarded(seat.phrase, { rate: speechRate(), style: 'order' });
     refreshUI(true);
     return seat;
   }
@@ -601,9 +625,10 @@
 
     var obj = getWandererObj(hit && hit.obj ? hit.obj : (typeof idx === 'number' ? idx : species));
     safeCall(obj, 'setPose', ['pet']);
-    var greeting = greetingFlip ? 'Bye-bye!' : 'Hello!';
+    var isBye = greetingFlip;
+    var greeting = isBye ? 'Bye-bye!' : 'Hello!';
     greetingFlip = !greetingFlip;
-    speakGuarded(greeting, { rate: 0.9 });
+    speakGuarded(greeting, { style: isBye ? 'farewell' : 'greeting' });
     safeCall(audio, 'sfx', ['greeting']);
     state.stats.greetings = num(state.stats.greetings, 0) + 1;
     if (promotionQueue.indexOf(species) === -1 && wandererList.indexOf(species) !== -1) {
@@ -679,7 +704,7 @@
     if (!g) return;
     ensureTrayForActive();
 
-    speakGuarded(item.en, { rate: speechRate() });
+    speakGuarded(spellTextFor(item, 0, 1), { style: 'pick' });
     safeCall(world, 'highlightItem', [item.id, 2.2]);
     safeCall(audio, 'sfx', ['pick']);
 
@@ -718,7 +743,7 @@
     clearHintPause();
     activeIndex = i;
     ensureTrayForActive();
-    speakGuarded(seats[i].phrase, { rate: speechRate() });
+    speakGuarded(seats[i].phrase, { rate: speechRate(), style: 'order' });
     refreshUI(true);
   }
 
@@ -1323,6 +1348,12 @@
     FSI.game.evaluateStickers = evaluateStickers;
     FSI.game.greetWanderers = function () {
       greetWanderer({ species: wandererList[0] || 'squirrel' });
+    };
+    // 音色诊断 / 家长可选：voiceInfo() 查看当前音色，setVoice('Karen') 指定偏好
+    FSI.game.voiceInfo = function () { return safeCall(audio, 'getVoiceInfo', []) || null; };
+    FSI.game.setVoice = function (name) {
+      safeCall(audio, 'setVoicePreference', [name]);
+      return FSI.game.voiceInfo();
     };
   }
 

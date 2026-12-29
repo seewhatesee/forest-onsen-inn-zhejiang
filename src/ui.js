@@ -29,15 +29,15 @@
   };
   var CATEGORY_ICONS = { food: '🍽️', drink: '🥤', towel: '🧺', bath: '🪣' };
   var SPECIES_ZH = {
-    tanuki: '小狸猫', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸',
+    treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸',
     deer: '小鹿', squirrel: '小角鼠', duck: '小白鸭', seagull: '小海鸥'
   };
   var SPECIES_EN = {
-    tanuki: 'Tanuki', bunny: 'Bunny', hedgehog: 'Hedgehog', fox: 'Fox',
+    treefrog: 'Tree Frog', tanuki: 'Raccoon Dog', bunny: 'Bunny', hedgehog: 'Hedgehog', fox: 'Fox',
     deer: 'Deer', squirrel: 'Squirrel', duck: 'Duck', seagull: 'Seagull'
   };
   var SPECIES_EMOJI = {
-    tanuki: '🦝', bunny: '🐰', hedgehog: '🦔', fox: '🦊',
+    treefrog: '🐸', tanuki: '🦝', bunny: '🐰', hedgehog: '🦔', fox: '🦊',
     deer: '🦌', squirrel: '🐿️', duck: '🐥', seagull: '🕊️'
   };
   var SEGMENT_LABEL = {
@@ -329,9 +329,16 @@
     var species = active.species || '';
     var wsActive = waitStyle(active.patienceRatio);
     refs.guestEmoji.textContent = active.emoji || SPECIES_EMOJI[species] || '🐾';
-    refs.guestName.textContent = active.name || SPECIES_ZH[species] || '森林小客人';
-    refs.guestSub.textContent = (SPECIES_ZH[species] ? SPECIES_ZH[species] + ' · ' : '') +
-      (SPECIES_EN[species] || 'Guest') + ' · 请听一听';
+    var visitor = {
+      deer: ['华南梅花鹿 · 清凉峰', '白色斑点'],
+      hedgehog: ['华东林猬 · 径山', '背上长着短刺'],
+      treefrog: ['大树蛙 · 天目山', '趾端像小圆盘'],
+      fox: ['赤狐 · 到访武义', '蓬松的大尾巴'],
+      bunny: ['家兔 · 到访武义', '一对长耳朵'],
+      tanuki: ['貉 · 到访武义', '深色眼罩']
+    }[species];
+    refs.guestName.textContent = visitor ? visitor[0] : active.name || SPECIES_ZH[species] || '森林小客人';
+    refs.guestSub.textContent = (SPECIES_EN[species] || 'Guest') + ' · ' + (visitor ? visitor[1] : '请听一听');
     refs.waitBadge.textContent = wsActive.badge;
     refs.orderText.textContent = active.orderText || active.phrase || active.en || active.text || 'Hello! Listen carefully~';
   }
@@ -567,6 +574,35 @@
     refs.nightOverlay.setAttribute('aria-hidden', 'true');
   }
 
+  function setupVoiceMenu() {
+    var synth = global.speechSynthesis, audio = FSI.Audio;
+    if (!synth || !audio || !audio.isSpeechAvailable()) return;
+    var menu = doc.createElement('select'), key = 'wuyi.voice.en', saved = '';
+    menu.setAttribute('aria-label', '英语朗读音色');
+    menu.style.cssText = 'position:absolute;right:4px;top:calc(100% + 5px);width:124px;height:34px;padding:0 8px;border:1px solid white;border-radius:16px;background:rgba(248,253,249,.93);color:#24505b;font:600 13px sans-serif;pointer-events:auto';
+    refs.muteBtn.parentNode.appendChild(menu);
+    try { saved = global.localStorage.getItem(key) || ''; } catch (e) {}
+    function refresh() {
+      var list = synth.getVoices().filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
+      var chosen = list.some(function (v) { return v.name === saved; }) ? saved : '';
+      audio.setVoicePreference(chosen);
+      var info = audio.getVoiceInfo();
+      menu.textContent = '';
+      menu.add(new Option('自动音色' + (info && !chosen ? ' · ' + info.name : ''), ''));
+      list.forEach(function (v) { menu.add(new Option(v.name + ' · ' + v.lang, v.name)); });
+      menu.value = chosen;
+      menu.title = info ? info.name + ' · ' + info.lang : '设备默认英语音色';
+      menu.hidden = !list.length;
+    }
+    menu.onchange = function () {
+      saved = menu.value;
+      try { global.localStorage.setItem(key, saved); } catch (e) {}
+      refresh();
+    };
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', refresh);
+    refresh();
+  }
+
   function init(callbacks) {
     cb = callbacks || {};
     if (initialized) return;
@@ -577,6 +613,7 @@
     refs.toast = layer.querySelector('.fsi-toast');
     refs.hint = layer.querySelector('.fsi-hint');
     initialized = true;
+    try { setupVoiceMenu(); } catch (e) { console.warn('Voice menu unavailable', e); }
     setHUD({ day: 1, segment: 'afternoon', coins: 0, stickerCount: 0, stickerTotal: (config().stickers || []).length });
     setOrders([], 0);
     setTray([], 3, false);
