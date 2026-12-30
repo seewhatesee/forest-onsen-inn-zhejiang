@@ -74,7 +74,7 @@
             for(let l=0;l<(pine?16:autumn?6:10);l++){
               const angle=u+l*2.4,p=end.clone().lerp(tip,.25+.75*rnd());
               const base=shoot(p,angle,rnd()*.14,.12*rnd());
-              const color=cassia?choose([0x425d22,0x617c31,0x939e39]):choose(foliage);
+              const color=kind==="maple"?choose([0xe6a22a,0xffce43,0xefaf21]):cassia?choose([0x425d22,0x617c31,0x939e39]):choose(foliage);
               const len=(.16+rnd()*.25)*size;
               if(autumn&&!cassia){
                 for(let n=-1;n<=1;n++)blade(base,angle+n*.57,len*(n?.69:1),.046,.04-rnd()*.08,color);
@@ -87,9 +87,9 @@
         }
       }
     }
-    tree(-7.52,.34,1.04,winter?'plum':coast?'pine':'broad');
-    tree(1.75,-4.95,.94,autumn?'cassia':winter||coast?'pine':'broad');
-    if(winter||autumn)tree(6.19,-5.52,.78,winter?'plum':'maple');
+    tree(id===2?-5.51:-7.52,id===2?-1.34:autumn?2.54:.34,autumn?1.27:id===2?.64:1.04,winter?'plum':coast?'pine':'broad');
+    tree(autumn?7.44:1.75,autumn?-.88:-4.95,.94,autumn?'cassia':winter||coast?'pine':'broad');
+    if(winter||autumn)tree(autumn?1.75:6.19,-4.95,.86,winter?'plum':'maple');
     // Bamboo with individual nodes, branch whorls and narrow, pendulous leaves.
     for(let i=0;i<7;i++){
       let a=new V(-2.04+i*.37,0,-6.72+rnd()*.76),s=rnd()*6.28,step=.36+rnd()*.19;
@@ -106,6 +106,7 @@
     const beds=[[-7.2,2.4],[-6.3,3.93],[-4.7,4.12],[-2.55,5.24],[-1.85,6.28],[1.66,5.74],
       [3.28,5.36],[5.76,3.44],[6.67,2.06],[7.46,.73],[7.31,-2.11],[-3.31,-1.63]];
     for(const [x,z] of beds){
+      if(x<0&&z>3.9&&id!==3)continue;
       for(let j=0;j<9;j++){
         const p=shoot(new V(x,.019,z),rnd()*pi*2,0,rnd()*.62);
         for(let k=0;k<11;k++){
@@ -127,9 +128,9 @@
     if(spring){
       for(let i=0;i<4;i++)for(let j=0;j<128;j++){
         const a=rnd()*pi*2,r=Math.sqrt(rnd())*.97;
-        const p=new V(4.27-.17*i+(2.64-i*.22)*r*cos(a),.01+(.27+i*.33)*Math.sqrt(1-r*r),-5.25-i*.49+.84*r*sin(a));
+        const p=new V(-4.48+.11*i+(2.54-i*.16)*r*cos(a),.18+.235*i,6.87-i*.81+.63*r*sin(a)+.16*cos(a*2)*r);
         const q=shoot(p,a,.18+rnd()*.14,.035);limb(p,q,.008,.005,0x81a13a);
-        bloom(q,.112,choose([0xffd824,0xffed55,0xffbd13]),4);
+        bloom(q,.165,choose([0xffe000,0xffed40,0xffc400]),4);
       }
     }
     // A curved stem supports two overlapping ray whorls and a spiralled seed head.
@@ -188,7 +189,7 @@
     }
     if(!landings.length&&!winter){
       for(const x of [-6.3,5.76]){
-        const point=new V(x,.67,x<0?3.93:3.44);
+        const point=new V(x,spring&&x<0?1.32:.67,x<0?4.12:3.44);
         limb(new V(x,0,point.z),point,.012,.006,0x64823c);
         bloom(point,.124,spring?0xffd317:0xffc97f);
         point.y+=.078;landings.push({point,axis:new V(0,1,0),side:new V(1,0,0)});

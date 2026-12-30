@@ -1,4 +1,4 @@
-// A hand-shaped relief for the travel menu. Coordinates and elevations are illustrative.
+// Sampled elevation. Vertical scale exaggerated and travel stops approximate.
 (function(F,T){
   'use strict';
   const places=[
@@ -9,8 +9,6 @@
     ['临安','秋','指南村秋色','枫叶转红，庭院里的金桂开了。',119.60,30.36,'#c45230'],
     ['杭州','冬','断桥残雪','桥面一半留雪，一半露出湿润的石色。',120.15,30.26,'#88afd0']
   ];
-  // Generalised coastline, Hangzhou Bay and the Zhoushan archipelago.
-  const shore=[[118.03,29.19],[118.19,29.42],[118.44,29.48],[118.50,29.64],[118.86,29.95],[118.85,30.15],[118.99,30.35],[119.3,30.30],[119.41,30.51],[119.24,30.61],[119.52,30.9],[119.68,31.16],[119.98,30.96],[120.31,30.93],[120.52,31.03],[120.73,30.97],[120.92,31.02],[121.0,30.82],[121.27,30.70],[121.14,30.57],[120.84,30.43],[120.46,30.37],[120.27,30.22],[120.61,30.12],[120.83,30.14],[121.14,30.31],[121.46,30.37],[121.57,30.18],[121.73,29.98],[122.01,29.9],[121.88,29.72],[121.50,29.55],[121.80,29.57],[121.98,29.45],[121.93,29.22],[121.69,29.13],[121.59,29.27],[121.48,29.12],[121.78,28.86],[121.51,28.70],[121.61,28.52],[121.59,28.26],[121.37,28.36],[121.14,28.34],[121.21,28.18],[120.85,27.99],[120.84,27.82],[120.6,27.57],[120.66,27.36],[120.40,27.14],[120.2,27.31],[119.98,27.32],[119.78,27.30],[119.64,27.57],[119.35,27.72],[119.12,27.62],[118.87,27.83],[118.72,28.15],[118.42,28.29],[118.45,28.52],[118.19,28.71],[118.14,28.97]];
   // Project the same mesh onto canvas when a second GPU context is unavailable.
   function paperRenderer(){
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -55,55 +53,56 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const scene=new T.Scene(),cam=new T.OrthographicCamera(-3,3,3,-3,.1,60);
     const project=([lon,lat])=>[(lon-120.2)*.89,lat-29.15];
-    const outline=shore.map(project), shape=new T.Shape(outline.map(([x,y])=>new T.Vector2(x,y)));
     function part(geo,color,x,y,z){
       const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.86,side:T.DoubleSide}));
       obj.position.set(x,y,z);scene.add(obj);return obj;
     }
-    const base=part(new T.ExtrudeGeometry(shape,{depth:.14,bevelSize:.016,bevelThickness:.018,bevelSegments:2}),0xb28d5a,0,-.17,0);
-    base.rotation.x=-Math.PI/2;
-    const green=part(new T.ShapeGeometry(shape),0xa5b875,0,0,0);green.rotation.x=-Math.PI/2;
-    const inside=(x,y)=>{
-      let yes=false;
-      for(let i=0,j=outline.length-1;i<outline.length;j=i++){
-        const [a,b]=outline[i],[c,d]=outline[j];
-        if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes;
+    const dem=F.relief,cols=231,rows=209;
+    const locate=(a,b)=>Math.round((a-117.7)*40)+cols*Math.round((31.75-b)*40);
+    function height(i){return .012+Math.pow(dem.charCodeAt(i)/240,1.65)*.57}
+    const points=[],colors=[],ids=[],walls=[],edge=new Map();
+    const color=new T.Color(),palette=[0xbfd794,0x84bd78,0x48815a,0x446147,0xab9956,0xe4bb7b,0xffefcd].map(c=>new T.Color(c).convertSRGBToLinear());
+    function tri(a,b,c){
+      if(![a,b,c].every(i=>dem.charCodeAt(i)))return;
+      ids.push(a,b,c);
+      for(const [j,k] of [[a,b],[b,c],[c,a]]){
+        const key=Math.min(j,k)*50000+Math.max(j,k);
+        if(!edge.delete(key))edge.set(key,[j,k]);
       }
-      return yes;
-    };
-    function height(x,y){
-      const hill=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((y-b)/h)**2));
-      const range=.5*hill(-.55,-1.22,1.12,.75)+.32*hill(-1.38,.52,.7,.83)+.32*hill(.73,-.34,.49,.94)+.31*hill(-.68,1.08,.5,.4);
-      return .014+range*(.76+.16*Math.cos(16*(x-y)+Math.sin(y*7))+.09*Math.sin(27*x+6*y)+.055*Math.sin(53*y));
     }
-    const grid=new T.PlaneGeometry(4.4,4.4,136,136),p=grid.attributes.position,colors=[],ids=[],valid=[];
-    for(let i=0;i<p.count;i++){
-      const x=p.getX(i),y=p.getY(i),z=height(x,y);
-      valid.push(inside(x,y));p.setZ(i,z);
-      const c=new T.Color(0xc2d588).lerp(new T.Color(0x377a58),Math.min(1,z*3.6));
-      c.lerp(new T.Color(0x95b787),Math.max(0,(z-.34)*4));colors.push(c.r,c.g,c.b);
+    for(let i=0;i<dem.length;i++){
+      const u=i%cols,v=Math.floor(i/cols),[x,y]=project([117.7+u/40,31.75-v/40]);
+      points.push(x,y,height(i));
+      const level=Math.min(5.99,dem.charCodeAt(i)/39),j=Math.floor(level);
+      color.copy(palette[j]).lerp(palette[j+1],level-j);
+      colors.push(color.r,color.g,color.b);
+      if(u&&v){tri(i-cols-1,i-1,i-cols);tri(i-1,i,i-cols)}
     }
-    const indices=grid.index.array;
-    for(let i=0;i<indices.length;i+=3){
-      const tri=indices.slice(i,i+3);if(tri.every(k=>valid[k]))ids.push(...tri);
+    for(const [a,b] of edge.values()){
+      const A=points.slice(3*a,3*a+3),B=points.slice(3*b,3*b+3);
+      const C=[A[0],A[1],-.125],D=[B[0],B[1],-.125];
+      walls.push(...A,...C,...B,...C,...D,...B);
     }
-    grid.setIndex(ids);grid.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    grid.computeVertexNormals();
-    const land=part(grid,0xffffff,0,0,0);land.material.vertexColors=true;land.rotation.x=-Math.PI/2;
-    [[122.10,30.03,.26,.097],[122.32,29.97,.083,.065],[122.19,30.28,.076,.09],[122.41,30.50,.045,.05],[122.54,30.71,.03,.025],[121.16,27.84,.057,.028],[121.2,27.48,.023,.027]].forEach(([a,b,w,h])=>{
-      const [x,y]=project([a,b]);part(new T.SphereGeometry(1,12,8),0x87aa67,x,-.02,-y).scale.set(w,.078,h);
-    });
+    function mesh(coords,shade){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+      if(!shade){geo.setIndex(ids);geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))}
+      geo.computeVertexNormals();
+      const m=part(geo,shade||0xffffff,0,0,0);m.material.vertexColors=!shade;m.rotation.x=-Math.PI/2;
+    }
+    mesh(points);mesh(walls,0x826043);
     const markers=places.map(([, , , ,a,b,color])=>{
-      const [x,y]=project([a,b]),z=height(x,y);
+      const [x,y]=project([a,b]),z=height(locate(a,b));
       part(new T.CylinderGeometry(.011,.014,.16,8),0xffebac,x,z+.08,-y);
-      return part(new T.SphereGeometry(.048,16,10),color,x,z+.16,-y);
+      part(new T.CylinderGeometry(.072,.072,.018,16),0xf6de99,x,z+.121,-y);
+      return part(new T.SphereGeometry(.051,16,10),color,x,z+.16,-y);
     });
-    scene.add(new T.HemisphereLight(0xfff9e9,0x89b6ad,1.08));
-    const sun=new T.DirectionalLight(0xffedbf,1.23);sun.position.set(-4,5,3);scene.add(sun);
+    scene.add(new T.HemisphereLight(0xfff9e9,0x89b6ad,.79));
+    const sun=new T.DirectionalLight(0xffedbf,.83);sun.position.set(-4,5,3);scene.add(sun);
     return tilt=>{
       const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
       renderer.setSize(w,h,false);
-      const scale=Math.min(w/5.32,h/4.65);
+      const scale=Math.min(w/5.54,h/4.96);
       cam.left=-(cam.right=w/scale/2);cam.bottom=-(cam.top=h/scale/2);
       cam.position.set(0,10,tilt/10);cam.lookAt(0,0,0);cam.updateProjectionMatrix();renderer.render(scene,cam);
       const occupied=[];
@@ -164,6 +163,7 @@
         F.CONFIG.shop.locality=places[active][0];
         entry.textContent='浙地四时 · '+places[active][0];
         world.lens.select(0);
+        if(document.querySelector)document.querySelector('.fsi-scenery[aria-expanded="true"]')?.click();
       }
     }
     $('arrive').onclick=()=>{travel();dialog.close()};

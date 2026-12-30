@@ -368,7 +368,7 @@
   /* ---------- 语音与暂停耐心 ---------- */
   var sceneryOnly = false, atlasOpen = false;
   function bathingView() {
-    return !!(world && world.lens && world.lens.mode() === 2);
+    return !!(world && world.lens && world.lens.mode() >= 2);
   }
   function isPaused() {
     return !!(atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);

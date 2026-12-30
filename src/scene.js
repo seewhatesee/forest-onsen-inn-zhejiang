@@ -2381,6 +2381,7 @@
         silk.emissiveIntensity = current.lanternIntensity * 1.15;
         lanternMeshes.push(silk);
         inn.userData.model = house.name;
+        if(seasons)seasons.apply();
       }, undefined, function (error) {
         console.warn('M01 加载失败，继续使用原旅馆', error);
       });

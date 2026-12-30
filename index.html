@@ -7,21 +7,28 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="birds.css?v=b03-1">
-  <link rel="stylesheet" href="lens.css?v=view-8">
-  <link rel="stylesheet" href="atlas.css?v=atlas10">
+  <link rel="stylesheet" href="lens.css?v=terrain15">
+  <link rel="stylesheet" href="atlas.css?v=terrain15">
 </head>
 <body>
   <div id="app" aria-label="森林温泉旅馆 3D 场景"></div>
   <nav id="wuyi-lens" aria-label="镜头切换">
-    <button aria-pressed="true">全景</button><button aria-pressed="false">柜台</button><button aria-pressed="false">温泉</button>
+    <button aria-pressed="true">全景</button><button aria-pressed="false">柜台</button><button aria-pressed="false">温泉</button><button aria-pressed="false">赏景</button>
   </nav>
+  <section id="landscape" aria-label="赏景镜头" hidden>
+    <div class="pan" tabindex="-1" aria-label="拖动调整角度，滚轮缩放，Esc 返回"></div>
+    <div class="camera-bar">
+      <button aria-label="缩小">−</button><button aria-label="放大">＋</button>
+      <button>风物特写</button><button>退出赏景</button>
+    </div>
+  </section>
   <button id="atlas-open" type="button" aria-haspopup="dialog">浙地四时 · 武义</button>
   <section id="no-graphics"><h2>浙地四时 · 风物预览</h2>
     <p>当前浏览器未能启动 WebGL。你可以先看地图，或用支持 WebGL 的浏览器打开 3D 小店。</p>
     <button id="retry-game" type="button">重新加载小店</button></section>
   <dialog id="journey" aria-labelledby="atlas-title">
     <header>
-      <div><h2 id="atlas-title">浙地四时</h2><small>风物沙盘 · 地形与位置为艺术示意</small></div>
+      <div><h2 id="atlas-title">浙地四时</h2><small>高程夸张 · 站点示意 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen / USGS</a> · <a href="https://geo.datav.aliyun.com/areas_v3/bound/330000.json" target="_blank" rel="noopener">DataV</a></small></div>
       <label>俯瞰 <input id="angle" type="range" min="1" max="94" value="48" aria-label="地形倾角"> 斜看</label>
       <button type="button" id="leave-map">返回</button>
     </header>
@@ -37,14 +44,15 @@
   <script src="src/audio.js?v=garden-6"></script>
   <script src="src/nature.js?v=bloom14"></script>
   <script src="src/assets.js?v=atlas10"></script>
-  <script src="src/lens.js?v=coast13"></script>
-  <script src="src/flora.js?v=bloom14"></script>
+  <script src="src/lens.js?v=terrain15"></script>
+  <script src="src/flora.js?v=terrain15"></script>
   <script src="src/harbor.js?v=coast13"></script>
-  <script src="src/seasons.js?v=coast13"></script>
-  <script src="src/atlas.js?v=coast13"></script>
-  <script src="src/scene.js?v=coast13"></script>
+  <script src="src/seasons.js?v=terrain15"></script>
+  <script src="src/relief.js?v=terrain15"></script>
+  <script src="src/atlas.js?v=terrain15"></script>
+  <script src="src/scene.js?v=terrain15"></script>
   <script src="src/ui.js?v=atlas10"></script>
   <script src="src/birds.js?v=garden-6"></script>
-  <script src="src/game.js?v=atlas10"></script>
+  <script src="src/game.js?v=terrain15"></script>
 </body>
 </html>

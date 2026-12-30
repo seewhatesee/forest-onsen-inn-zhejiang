@@ -88,3 +88,12 @@
 @media (min-width:1151px) and (min-height:741px) {
   .fsi-ui .fsi-scenery {bottom:0}
 }
+.photograph :is(.fsi-bottom,.fsi-hud,#wuyi-lens,#bird-book,.bird-hit,#atlas-open){display:none!important}
+#landscape:not([hidden]),#landscape .pan{position:fixed;inset:0;z-index:18;touch-action:none;outline:none;cursor:grab}
+#landscape .pan:active{cursor:grabbing}
+.camera-bar{position:absolute;z-index:19;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;white-space:nowrap;gap:3px;background:#143337c9;border:1px solid #ffffff60;border-radius:30px;padding:4px;box-shadow:0 5px 18px #10281e32}
+.camera-bar button{color:#fffbe7;min-width:40px;min-height:40px;padding:0 11px;background:none;border:0;border-radius:22px;font:600 14px system-ui;cursor:pointer}
+.camera-bar button:last-child{background:#fffae9;color:#254843}
+.camera-bar button:disabled{opacity:.4}
+.camera-bar button:hover:not(:disabled){background:#497667;color:white}
+@media(min-width:721px) and (max-width:980px){#wuyi-lens{top:47px}}

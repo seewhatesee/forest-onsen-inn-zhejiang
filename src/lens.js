@@ -15,7 +15,50 @@
     let mode=0, target=null, pass, screen, shader;
     const reduced=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls=document.getElementById && document.getElementById('wuyi-lens');
+    const photo=document.getElementById && document.getElementById('landscape');
+    const lookouts=[[-5,.3,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83]];
+    let yaw=0,pitch=.42,zoom=0,drag=null,previous=0;
+    const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+    function postcard(){
+      const stop=court.userData.stop||0;
+      const centre=overview.clone().lerp(local(...lookouts[stop]),zoom);
+      const distance=(stop===3?40:36)*(1-.74*zoom);
+      const direction=new V(Math.sin(.35+yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(.35+yaw)*Math.cos(pitch)).applyQuaternion(court.quaternion);
+      return [centre.clone().addScaledVector(direction,distance),centre,22.35];
+    }
+    if(photo){
+      const pad=photo.querySelector('.pan'),buttons=photo.querySelectorAll('button');
+      const magnify=n=>{zoom=clamp(n,0,1);buttons[0].disabled=zoom===0;buttons[1].disabled=zoom===1};
+      pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]};
+      pad.onpointermove=e=>{
+        if(!drag||e.pointerId!==drag[4])return;
+        yaw=clamp(drag[2]-(e.clientX-drag[0])*.004,-.99,.86);
+        pitch=clamp(drag[3]+(e.clientY-drag[1])*.003,.26,1.12);
+      };
+      pad.onlostpointercapture=()=>drag=null;
+      pad.onwheel=e=>{e.preventDefault();magnify(zoom-.001*e.deltaY)};
+      buttons[0].onclick=()=>magnify(zoom-.25);
+      buttons[1].onclick=()=>magnify(zoom+.25);
+      buttons[2].onclick=()=>{yaw=0;pitch=.39;magnify(1)};
+      buttons[3].onclick=()=>{select(previous);controls.children[3].focus()};
+      window.addEventListener('keydown',e=>{
+        if(mode!==3)return;
+        if(e.key==='Escape')buttons[3].click();
+        if(e.key==='ArrowRight'||e.key==='ArrowLeft')yaw=clamp(yaw+(e.key==='ArrowRight'?.1:-.1),-.99,.86);
+      });
+    }
     function select(index){
+      if(photo){
+        if(index===3&&mode!==3){
+          previous=mode;yaw=0;pitch=.42;zoom=0;
+          photo.querySelectorAll('button')[0].disabled=true;
+          photo.querySelectorAll('button')[1].disabled=false;
+        }
+        photo.hidden=index!==3;
+        document.body.classList.toggle('photograph',index===3);
+        if(index===3)photo.querySelector('.pan').focus();
+      }
+      if(index===1&&mode!==3&&document.querySelector)document.querySelector('.fsi-scenery[aria-expanded="false"]')?.click();
       mode=index;
       if(!controls)return;
       Array.from(controls.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
@@ -53,12 +96,13 @@
     // angle avoids a zoom-out in the middle of the dolly to the counter.
     function halfHeight(frame){
       const height=Math.tan(frame[2]*Math.PI/360)*frame[0].distanceTo(frame[1]);
+      if(mode===3)return Math.max(height,(court.userData.harbor?14.3:11.65)*(1-.76*zoom)/camera.aspect);
       if(mode===0 && court.userData.harbor)return Math.max(height*1.22,14.2/camera.aspect);
       return Math.max(height,[11.45,3.65,3.13][mode]/camera.aspect);
     }
     let extent=halfHeight(frames[0]),aspect=camera.aspect;
     function compose(k){
-      const frame=frames[mode];
+      const frame=mode===3?postcard():frames[mode];
       camera.position.lerp(frame[0],k);aim.lerp(frame[1],k);
       extent+=(halfHeight(frame)-extent)*k;
       camera.fov=2*Math.atan(extent/camera.position.distanceTo(aim))*180/Math.PI;
@@ -69,16 +113,16 @@
       compose(reduced||aspect!==camera.aspect?1:1-Math.exp(-dt*7));
       aspect=camera.aspect;
       // Use the antialiased canvas directly for the wide view. No scaled blur pass.
-      if(!depth || mode===0){renderer.render(scene,camera);return;}
+      if(!depth || mode===0 || (mode===3&&zoom===0)){renderer.render(scene,camera);return;}
       try {
         if(!target)prepare();
         renderer.getDrawingBufferSize(size);
         const ratio=Math.min(1,1600/Math.max(size.x,size.y));
         target.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
-        const aperture=mode===1 ? .008 : .009;
+        const aperture=mode===3?.011*zoom:mode===1?.008:.009;
         shader.uniforms.radius.value.set(aperture/camera.aspect,aperture);
         shader.uniforms.focus.value=camera.position.distanceTo(aim);
-        shader.uniforms.width.value=mode===1?1.9:1.68;
+        shader.uniforms.width.value=mode===3?1.22:mode===1?1.9:1.68;
         renderer.setRenderTarget(target);renderer.render(scene,camera);
         renderer.setRenderTarget(null);renderer.render(pass,screen);
       }catch(e){
