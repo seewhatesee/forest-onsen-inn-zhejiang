@@ -1119,7 +1119,7 @@
     makeFlowerCluster(-7.4, 1.6, 0xFFB7C8, 7);
 
     // 竹篱围合
-    makeBambooFence([[-7.9, 0.6], [-8.2, 2.2], [-7.3, 3.8], [-6.1, 4.5]], 0.95);
+    makeBambooFence([[-7.04, 0.72], [-6.88, 1.66], [-6.58, 2.48], [-6.01, 2.96]], 0.95);
     makeBambooFence([[-2.4, -3.3], [0.4, -3.7], [2.26, -4.08], [3.82, -4.53]], 1.05);
     makeBambooFence([[3.4, 2.1], [4.7, 2.7], [6.2, 2.4], [7.1, 1.5]], 0.92);
 
@@ -2023,7 +2023,7 @@
     }
 
     var wandererSpots = [
-      [-4.5, 3.1, 0.8], [4.6, 3.3, -0.5], [6.9, 0.9, -0.8],
+      [-4.5, 3.1, 0.8], [4.66, 3.51, -0.23], [7.79, 2.38, -0.66],
       [-6.3, 1.4, 0.9], [3.4, -2.7, 0.3], [5.4, 3.7, -1.0]
     ];
 
@@ -2040,13 +2040,13 @@
         var species = typeof entry === 'string' ? entry : (entry && entry.species) || 'duck';
         var ctrl = buildAnimalSafe(species);
         var spot = wandererSpots[j];
-        ctrl.group.position.set(spot[0], 0.04, spot[1]);
+        ctrl.group.position.set(spot[0], 0.016, spot[1]);
         ctrl.group.rotation.y = spot[2];
         liftHat(ctrl.group);
         ctrl.group.scale.setScalar(species === 'seagull' ? 1.25 : 1.16);
         setPick(ctrl.group, { type: 'wanderer', species: species });
         island.add(ctrl.group);
-        wandererSlots.push({ group: ctrl.group, controller: ctrl, phase: j * 1.7, baseY: 0.04 });
+        wandererSlots.push({ group: ctrl.group, controller: ctrl, baseY: 0.016 });
         wandererControllers.push(ctrl);
       }
       refreshInteractables();
@@ -2378,7 +2378,7 @@
         if (ws.controller && typeof ws.controller.update === 'function') {
           try { ws.controller.update(step, t); } catch (e2) {}
         }
-        ws.group.position.y = ws.baseY + Math.abs(Math.sin(t * 1.3 + ws.phase)) * 0.035;
+        ws.group.position.y = ws.baseY;
       }
 
       // 高亮弹跳

@@ -888,98 +888,92 @@
     return { ref: r, height: 1.34 };
   };
 
-  ANIMAL_BUILDERS.squirrel = function () {
-    var root = group(null), body = group(root, 0, 0, 0);
-    ellip(body, A.squirrelFur, 0.155, 0.20, 0.145, 0, 0.29, 0);
-    ellip(body, A.tanukiBelly, 0.11, 0.145, 0.07, 0, 0.27, 0.095);
-    var head = group(body, 0, 0.54, 0.045);
-    ellip(head, A.squirrelFur, 0.145, 0.135, 0.135, 0, 0, 0);
-    makeFace(head, 0.145, { eyeSpread: 0.42, eyeY: 0.08, eyeR: 0.16, blushX: 0.62 });
-    var ears = makeRoundEars(head, 0.145, A.squirrelFur, A.bunnyPink, 0.76, 0.70);
-    var armL = group(body, -0.13, 0.34, 0.08), armR = group(body, 0.13, 0.34, 0.08);
-    ellip(armL, A.squirrelFur, 0.048, 0.09, 0.05, 0, -0.075, 0.03, 0, 0, -0.3);
-    ellip(armR, A.squirrelFur, 0.048, 0.09, 0.05, 0, -0.075, 0.03, 0, 0, 0.3);
-    var legL = group(root, -0.085, 0.11, 0.07), legR = group(root, 0.085, 0.11, 0.07);
-    ellip(legL, A.squirrelFur, 0.055, 0.045, 0.075, 0, -0.065, 0.025);
-    ellip(legR, A.squirrelFur, 0.055, 0.045, 0.075, 0, -0.065, 0.025);
-    // 大蓬尾（向上卷曲）
-    var tail = group(body, 0, 0.22, -0.13);
-    ellip(tail, A.squirrelFur, 0.11, 0.12, 0.14, 0, 0.02, -0.10);
-    ellip(tail, A.squirrelFur, 0.135, 0.16, 0.13, 0, 0.14, -0.23, 0.35, 0, 0);
-    ellip(tail, A.squirrelLight, 0.12, 0.15, 0.12, 0, 0.30, -0.25, 0.55, 0, 0);
-    ellip(tail, A.squirrelLight, 0.09, 0.10, 0.09, 0, 0.43, -0.19, 0.7, 0, 0);
-    // 橡果
-    var acorn = group(body, 0, 0.33, 0.16, 0.15, 0, 0);
-    ellip(acorn, 0xC08A54, 0.048, 0.062, 0.048, 0, -0.01, 0);
-    ellip(acorn, A.deerAntler, 0.052, 0.032, 0.052, 0, 0.045, 0);
-    add(acorn, cylGeo(0.007, 0.008, 0.032, 6), A.deerAntler, 0, 0.085, 0);
-    return {
-      height: 0.86,
-      ref: {
-        group: root, body: body, head: head, armL: armL, armR: armR,
-        legL: legL, legR: legR, earL: ears[0], earR: ears[1], tail: tail,
-        base: { armL: 0, armR: 0, earL: ears[0].rotation.z, earR: ears[1].rotation.z, tailY: 0, tailZ: 0 },
-        dims: { bx: 0.155, by: 0.20, bz: 0.145, cy: 0.29, hr: 0.145, hy: 0.54 }
-      }
-    };
-  };
-
-  ANIMAL_BUILDERS.duck = function () {
-    var root = group(null), body = group(root, 0, 0, 0);
-    ellip(body, A.duckWhite, 0.18, 0.155, 0.21, 0, 0.20, 0);
-    ellip(body, 0xFFFDF7, 0.13, 0.10, 0.11, 0, 0.17, 0.14);
-    var head = group(body, 0, 0.41, 0.085);
-    ellip(head, A.duckWhite, 0.135, 0.13, 0.13, 0, 0, 0);
-    makeFace(head, 0.135, { eyeSpread: 0.42, eyeY: 0.14, eyeR: 0.16, nose: false, blushX: 0.62 });
-    add(head, roundedBoxGeo(0.115, 0.036, 0.09, 0.016), A.beak, 0, -0.045, 0.15, 0.12, 0, 0);
-    add(head, roundedBoxGeo(0.095, 0.020, 0.075, 0.010), 0xE28E3E, 0, -0.068, 0.145, 0.12, 0, 0);
-    var armL = group(body, -0.16, 0.23, 0.0), armR = group(body, 0.16, 0.23, 0.0);
-    ellip(armL, A.duckWhite, 0.048, 0.09, 0.13, -0.01, -0.02, 0, 0, 0, -0.12);
-    ellip(armR, A.duckWhite, 0.048, 0.09, 0.13, 0.01, -0.02, 0, 0, 0, 0.12);
-    var legL = group(root, -0.085, 0.065, 0.06), legR = group(root, 0.085, 0.065, 0.06);
-    ellip(legL, A.beak, 0.055, 0.025, 0.075, 0, -0.04, 0.02);
-    ellip(legR, A.beak, 0.055, 0.025, 0.075, 0, -0.04, 0.02);
-    add(body, new THREE.ConeGeometry(0.055, 0.10, 8), A.duckWhite, 0, 0.27, -0.20, -0.9, 0, 0);
-    return {
-      height: 0.56,
-      ref: {
-        group: root, body: body, head: head, armL: armL, armR: armR,
-        legL: legL, legR: legR, earL: null, earR: null, tail: null,
-        base: { armL: 0, armR: 0, earL: 0, earR: 0, tailY: 0, tailZ: 0 },
-        dims: { bx: 0.18, by: 0.155, bz: 0.21, cy: 0.20, hr: 0.135, hy: 0.41 }
-      }
-    };
-  };
-
-  ANIMAL_BUILDERS.seagull = function () {
-    var root = group(null), body = group(root, 0, 0, 0);
-    ellip(body, A.duckWhite, 0.17, 0.16, 0.23, 0, 0.31, 0);
-    ellip(body, A.gullGray, 0.14, 0.10, 0.16, 0, 0.32, -0.10);
-    for (var i = -1; i <= 1; i++) {
-      ellip(body, A.duckWhite, 0.045, 0.02, 0.11, i * 0.055, 0.30, -0.28, 0, i * 0.12, 0);
+  // The three courtyard visitors share the same pivot convention as seated guests.
+  function plush(parent,hex,x,y,z,w,h,d,shape,tilt){
+    const geo=new THREE.SphereGeometry(1,26,18),p=geo.attributes.position,tint=[];
+    const base=new THREE.Color(hex).convertSRGBToLinear();
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i),v=p.getY(i),q=p.getZ(i);
+      const point=shape?shape(u,v,q):[u,v,q];
+      p.setXYZ(i,point[0]*w,point[1]*h,point[2]*d);
+      const k=.9+.1*v+.044*Math.cos(23*u+13*v-17*q);
+      tint.push(base.r*k,base.g*k,base.b*k);
     }
-    var head = group(body, 0, 0.56, 0.09);
-    ellip(head, A.duckWhite, 0.125, 0.12, 0.12, 0, 0, 0);
-    makeFace(head, 0.125, { eyeSpread: 0.44, eyeY: 0.14, eyeR: 0.16, nose: false, blushX: 0.62 });
-    add(head, new THREE.ConeGeometry(0.036, 0.13, 10), A.beak, 0, -0.03, 0.155, Math.PI / 2, 0, 0);
-    var armL = group(body, -0.15, 0.35, 0.01), armR = group(body, 0.15, 0.35, 0.01);
-    ellip(armL, A.gullGray, 0.05, 0.105, 0.19, -0.02, -0.02, -0.02, 0, 0, -0.16);
-    ellip(armR, A.gullGray, 0.05, 0.105, 0.19, 0.02, -0.02, -0.02, 0, 0, 0.16);
-    var legL = group(root, -0.075, 0.19, 0.03), legR = group(root, 0.075, 0.19, 0.03);
-    add(legL, cylGeo(0.013, 0.013, 0.17, 8), A.beak, 0, -0.085, 0);
-    add(legR, cylGeo(0.013, 0.013, 0.17, 8), A.beak, 0, -0.085, 0);
-    ellip(legL, A.beak, 0.045, 0.018, 0.065, 0, -0.175, 0.03);
-    ellip(legR, A.beak, 0.045, 0.018, 0.065, 0, -0.175, 0.03);
-    return {
-      height: 0.70,
-      ref: {
-        group: root, body: body, head: head, armL: armL, armR: armR,
-        legL: legL, legR: legR, earL: null, earR: null, tail: null,
-        base: { armL: 0, armR: 0, earL: 0, earR: 0, tailY: 0, tailZ: 0 },
-        dims: { bx: 0.17, by: 0.16, bz: 0.23, cy: 0.31, hr: 0.125, hy: 0.56 }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));geo.computeVertexNormals();
+    return add(parent,geo,mat(0xffffff,.91,{vertexColors:true}),x,y,z,tilt||0);
+  }
+  function beadEyes(head,r){
+    for(const s of [-1,1]){
+      const x=s*r*.47;
+      ellip(head,mat(0x100907,.24),r*.126,r*.138,r*.116,x,0,r*.798);
+      ellip(head,0xfff9e9,r*.034,r*.036,r*.023,x-.005,.006,r*.902);
+      ellip(head,0xe58c72,r*.122,r*.059,r*.046,s*r*.63,-r*.187,r*.69,0,s*.5,0);
+    }
+  }
+  function courtyardAnimal(type){
+    const squirrel=type==='squirrel',duck=type==='duck',gull=type==='seagull';
+    const root=group(null),body=group(root),cream=0xffebcb,coat=squirrel?0xad5931:duck?0xfff3d9:0xf9f8f0;
+    const r=squirrel?.167:duck?.155:.144,hy=squirrel?.513:duck?.419:.524;
+    const head=group(body,0,hy,squirrel?.06:.095);
+    plush(body,coat,0,squirrel?.266:gull?.292:.219,0,.177,squirrel?.209:.158,squirrel?.155:.236,
+      (x,y,z)=>squirrel?[x*(1-.14*y),y,z]:[x*(1+.14*z),y+.51*Math.pow(Math.min(0,z),4),z*(1-.18*z)]);
+    plush(head,coat,0,0,0,r,.94*r,.93*r,(x,y,z)=>[x*(1-.09*y),y,z]);
+    beadEyes(head,r);
+    const arms=[],legs=[],ears=[];
+    for(const s of [-1,1]){
+      const arm=group(body,s*.143,squirrel?.34:gull?.318:.23,.026);
+      const leg=group(root,s*.08,gull?.18:.076,.045);
+      arms.push(arm);legs.push(leg);
+      if(squirrel){
+        const ear=group(head,s*.109,.111,-.023);
+        ears.push(ear);
+        plush(ear,0x844022,0,.022,0,.039,.061,.032,(x,y,z)=>[x*(1-.33*y),y,z]);
+        ellip(ear,0xce744c,0.022,.038,.011,0,.025,.026);
+        plush(body,coat,s*.118,.148,-.014,.078,.106,.114);
+        plush(leg,0x8e4523,0,-.031,.022,.064,.047,.098);
+        plush(arm,coat,-s*.033,-.03,.099,.047,.054,.102,null,.27).rotation.y=-s*.43;
+        plush(arm,0xedb378,-s*.077,-.051,.164,.036,.036,.046);
+        plush(head,cream,s*.037,-.049,.135,.049,.04,.029);
+      }else{
+        const wing=gull?0x8298a9:0xf7dca0;
+        plush(arm,wing,s*.031,-.007,-.048,.054,.092,.175,(x,y,z)=>[x,y*(1+.44*z),z],.24);
+        for(let j=0;j<3;j++)plush(arm,gull?(j===2?0x39475a:0xb2c4cc):0xffedbf,s*.064,j*.024-.036,-.055-j*.021,.017,.019,.084,null,.33);
+        add(leg,cylGeo(.019,.022,gull?.18:.075,10),0xc7580d,0,gull?-.073:-.019,0);
+        plush(leg,0xe88113,0,gull?-.158:-.051,.045,.064,.026,.089,(x,y,z)=>[x*(1+.34*z),y,z]);
       }
-    };
-  };
+    }
+    let tail=null;
+    if(squirrel){
+      plush(body,cream,0,.239,.097,.121,.15,.08);
+      plush(head,0x37201b,0,-.028,.167,.021,.014,.013);
+      const nut=group(body,0,.305,.199);
+      plush(nut,0x995022,0,-.012,0,.059,.068,.056,(x,y,z)=>[x*(1+.29*y),y,z]);
+      plush(nut,0x55280e,0,.03,0,.069,.031,.064);
+      add(nut,cylGeo(.006,.011,.036),0x33190b,0,.068,0,0,0,-.32);
+      tail=group(body,0,.155,-.091);
+      const path=new THREE.CatmullRomCurve3([[0,0,0],[.086,.036,-.179],[.187,.193,-.256],[.246,.363,-.211],[.239,.467,-.104],[.174,.475,-.05]].map(v=>new THREE.Vector3(...v)));
+      const geo=new THREE.TubeGeometry(path,32,1,20,false),p=geo.attributes.position,colors=[];
+      for(let j=0;j<=32;j++){
+        const t=j/32,c=path.getPointAt(t),radius=.001+.144*Math.pow(Math.sin(Math.PI*t),.59);
+        const color=new THREE.Color(0x8c3a18).lerp(new THREE.Color(0xf5c280),THREE.MathUtils.smoothstep(t,.55,.92)).convertSRGBToLinear();
+        for(let k=0;k<=20;k++){
+          const i=j*21+k,v=new THREE.Vector3().fromBufferAttribute(p,i).sub(c).multiplyScalar(radius*(1+.035*Math.cos(k*Math.PI*.8+t*4))).add(c);
+          p.setXYZ(i,v.x,v.y,v.z);colors.push(...color.toArray());
+        }
+      }
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+      add(tail,geo,mat(0xffffff,.92,{vertexColors:true}));
+    }else{
+      const tip=duck?.064:.098;
+      plush(head,0xc35810,0,-.062,r*.944,.056,.014,tip,null,.08);
+      plush(head,0xff9418,0,-.045,r*.95,duck?.067:.044,.023,tip,(x,y,z)=>[x*(1+(duck?.26:-.55)*z),y+.14*z*z,z],.1);
+      for(const s of [-1,1])ellip(head,0x78360e,.004,.003,.006,s*.023,-.026,r*1.045);
+      if(duck)for(const s of [-1,1])plush(head,0xffdf98,.021*s,.136,-.018,.022,.04,.031,null,-.58);
+    }
+    return {height:squirrel?.708:gull?.66:.583,ref:{group:root,body,head,armL:arms[0],armR:arms[1],legL:legs[0],legR:legs[1],earL:ears[0],earR:ears[1],tail,
+      base:{armL:0,armR:0,earL:0,earR:0,tailY:0,tailZ:0},dims:{bx:.18,by:.16,bz:.21,cy:.22,hr:r,hy}}};
+  }
+  for(const id of ['squirrel','duck','seagull'])ANIMAL_BUILDERS[id]=()=>courtyardAnimal(id);
 
   // ---------------------------------------------------------------------------
   // 姿势动画：平滑插值，仅驱动内部关节，不改变 group 静态位置

@@ -88,10 +88,18 @@
       if(id===0){
         ribbon([[-8.34,-2],[-8.02,1.7],[-7.35,4.3],[-5.4,5.53],[-3.8,6.14],[-2.27,7.84]],1.03,'Wuyi_Brook');
         const bridge=new T.Group();parent.add(bridge);bridge.position.set(-5.1,0,5.65);bridge.rotation.y=1.24;
+        const masonry=new T.MeshStandardMaterial({color:0x433e33,roughness:.88});
+        const grain=new T.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png');
+        masonry.bumpMap=grain;masonry.bumpScale=.023;
+        for(const side of [-1,1]){
+          box(bridge,masonry,side*1.03,.067,0,.41,.22,1.1);
+          box(bridge,masonry,side*1.27,.035,0,.29,.124,1.13);
+          box(bridge,masonry,side*.85,.118,0,.23,.196,1.03);
+        }
         for(let j=-5;j<=5;j++){
           const x=j*.216,y=.47-.27*x*x;
-          box(bridge,0xa69c83,x,y,0,.23,.16,1.02).rotation.z=-.5*x;
-          for(const side of [-1,1])box(bridge,0x887e68,x,y+.105,side*.48,.225,.11,.115).rotation.z=-.5*x;
+          box(bridge,masonry,x,y,0,.237,.174,1.02).rotation.z=-.5*x;
+          for(const side of [-1,1])box(bridge,masonry,x,y+.105,side*.48,.243,.11,.115).rotation.z=-.5*x;
         }
       }
       if(id===1){
