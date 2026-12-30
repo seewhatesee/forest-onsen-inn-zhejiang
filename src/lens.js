@@ -17,12 +17,16 @@
     const controls=document.getElementById && document.getElementById('wuyi-lens');
     const photo=document.getElementById && document.getElementById('landscape');
     const lookouts=[[-5,.3,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83]];
+    // Button labels describe the next view. All details stay in the live game.
+    const details=[null,[3.59,.93,-2.62],[4.06,.52,2.96],[-5.1,.39,-.78]];
+    const names=['风物特写','竹筒出水','竹篱地灯','门前石阶'];
+    let detail=0,next=0;
     let yaw=0,pitch=.42,zoom=0,drag=null,previous=0;
     const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
     function postcard(){
       const stop=court.userData.stop||0;
-      const centre=overview.clone().lerp(local(...lookouts[stop]),zoom);
-      const distance=(stop===3?40:36)*(1-.74*zoom);
+      const centre=overview.clone().lerp(local(...(details[detail]||lookouts[stop])),zoom);
+      const distance=(stop===3?40:36)*(1-(detail?.835:.74)*zoom);
       const direction=new V(Math.sin(.35+yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(.35+yaw)*Math.cos(pitch)).applyQuaternion(court.quaternion);
       return [centre.clone().addScaledVector(direction,distance),centre,22.35];
     }
@@ -39,7 +43,10 @@
       pad.onwheel=e=>{e.preventDefault();magnify(zoom-.001*e.deltaY)};
       buttons[0].onclick=()=>magnify(zoom-.25);
       buttons[1].onclick=()=>magnify(zoom+.25);
-      buttons[2].onclick=()=>{yaw=0;pitch=.39;magnify(1)};
+      buttons[2].onclick=()=>{
+        detail=next;next=(next+1)%details.length;buttons[2].textContent=names[next];
+        yaw=[0,.31,-.1,-.52][detail];pitch=[.39,.36,.36,.52][detail];magnify(1);
+      };
       buttons[3].onclick=()=>{select(previous);controls.children[3].focus()};
       window.addEventListener('keydown',e=>{
         if(mode!==3)return;
@@ -50,6 +57,7 @@
     function select(index){
       if(photo){
         if(index===3&&mode!==3){
+          detail=next=0;photo.querySelectorAll('button')[2].textContent=names[0];
           previous=mode;yaw=0;pitch=.42;zoom=0;
           photo.querySelectorAll('button')[0].disabled=true;
           photo.querySelectorAll('button')[1].disabled=false;
@@ -96,7 +104,7 @@
     // angle avoids a zoom-out in the middle of the dolly to the counter.
     function halfHeight(frame){
       const height=Math.tan(frame[2]*Math.PI/360)*frame[0].distanceTo(frame[1]);
-      if(mode===3)return Math.max(height,(court.userData.harbor?14.3:11.65)*(1-.76*zoom)/camera.aspect);
+      if(mode===3)return Math.max(height,(court.userData.harbor?14.3:11.65)*(1-(detail?.86:.76)*zoom)/camera.aspect);
       if(mode===0 && court.userData.harbor)return Math.max(height*1.22,14.2/camera.aspect);
       return Math.max(height,[11.45,3.65,3.13][mode]/camera.aspect);
     }

@@ -556,7 +556,7 @@
     return known.indexOf(sp) !== -1 ? sp : pick(CFG.animals || ['tanuki']);
   }
   function spawnGuest(index, species) {
-    if (seats[index] || restActive) return null;
+    if (seats[index] || pendingRemoval[index] !== null || restActive) return null;
     // 两位并排客人尽量不同物种，避免画面重复（漫步动物入座时尊重指定物种）
     var pool = (CFG.animals || ['tanuki']).slice();
     var other = seats[1 - index];
@@ -608,7 +608,8 @@
     }
     var i, promoted = false;
     for (i = 0; i < SEAT_COUNT; i++) {
-      if (seats[i]) continue;
+      // Each departing visitor owns their stool until their own timeout finishes.
+      if (seats[i] || pendingRemoval[i] !== null) continue;
       if (!promoted && promotionReady() && wandererList.length > 0) {
         promoteWanderer(i);
         promoted = true;

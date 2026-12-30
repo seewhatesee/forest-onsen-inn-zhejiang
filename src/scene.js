@@ -865,13 +865,34 @@
         }
       }
     }
+    // Short fibres run along each culm. Rings and bindings share instanced geometry.
+    const culm=canvasTexture(makeCanvas(128,256,(ctx,w,h)=>{
+      ctx.fillStyle='#bbb36d';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<620;i++){
+        const x=i*53%128,y=i*347%256;
+        ctx.fillStyle=i%3?'rgba(68,77,25,.18)':'rgba(248,225,139,.36)';
+        ctx.fillRect(x,y,.45+i%3*.22,12+i%49);
+      }
+      for(const y of [45,173]){
+        ctx.fillStyle='#827639';ctx.fillRect(0,y,w,3);
+        ctx.fillStyle='#d6c77b';ctx.fillRect(0,y+3,w,3);
+      }
+    }),1,1);
+    const reed=mat(0xffffff,{roughness:.67});reed.map=culm;reed.bumpMap=culm;reed.bumpScale=.009;
     function flushFences() {
-      var whiteMat = mat(0xFFFFFF, { roughness: 0.9 });
-      instanced(island, new THREE.CylinderGeometry(0.045, 0.05, 1, 6), whiteMat, fencePoleSpecs);
-      instanced(island, new THREE.CylinderGeometry(0.048, 0.048, 0.03, 6), whiteMat, fenceCapSpecs);
-      instanced(island, new THREE.CylinderGeometry(0.032, 0.032, 1, 6), whiteMat, fenceRailSpecs);
+      const knot=[],twin=[],shadow={castShadow:true,receiveShadow:true};
+      for(const [x,y,z] of fencePoleSpecs){
+        knot.push([x,y*1.96,z,1,1,1],[x,y*.96,z,1,1,1]);
+        for(const h of [.35,.76])for(const s of [-1,1]){
+          twin.push([x,h+s*.013,z,1,.89,1,Math.PI/2+.34*s,0,.28*s]);
+        }
+      }
+      const poles=instanced(island,new THREE.CylinderGeometry(.052,.06,1,10),reed,fencePoleSpecs,shadow);
+      poles.name='Hand_tied_Bamboo';
+      instanced(island,new THREE.CylinderGeometry(.057,.059,.024,10),mat(0x92824b),knot,shadow);
+      instanced(island,new THREE.TorusGeometry(.065,.012,5,12),mat(0x432414),twin,shadow);
+      instanced(island,new THREE.CylinderGeometry(.037,.037,1,9),reed,fenceRailSpecs,shadow);
     }
-
     // ---------- 日式旅馆 ----------
     var innCfg = L.inn || { x: -5.2, z: -3.5 };
     var inn = new THREE.Group();
@@ -1099,7 +1120,7 @@
 
     // 竹篱围合
     makeBambooFence([[-7.9, 0.6], [-8.2, 2.2], [-7.3, 3.8], [-6.1, 4.5]], 0.95);
-    makeBambooFence([[-2.4, -3.3], [0.4, -3.7], [3.1, -3.6], [5.3, -2.9]], 1.05);
+    makeBambooFence([[-2.4, -3.3], [0.4, -3.7], [2.26, -4.08], [3.82, -4.53]], 1.05);
     makeBambooFence([[3.4, 2.1], [4.7, 2.7], [6.2, 2.4], [7.1, 1.5]], 0.92);
 
     // 树木与花丛
@@ -1168,12 +1189,42 @@
     // 竹出水口与粗细适中的水柱
     var spout = new THREE.Group();
     add(onsen, spout, -1.55, 0, -1.35);
-    add(spout, cyl(0.12, 0.13, 1.55, 10, C.bamboo), 0, 0.78, 0);
-    add(spout, cyl(0.10, 0.10, 0.92, 10, 0xB6CE79), 0.36, 1.38, 0.08, 0, 0, Math.PI / 2 + 0.12);
-    var stream = mesh(new THREE.CylinderGeometry(0.062, 0.085, 1.02, 9),
-      new THREE.MeshPhongMaterial({ color: 0xCCF8F4, transparent: true, opacity: 0.82, shininess: 110 }));
-    add(spout, stream, 0.76, 0.78, 0.12, 0, 0, 0.08);
-    add(spout, cyl(0.18, 0.20, 0.05, 14, 0xBFF6F3, { transparent: true, opacity: 0.65 }), 0.76, 0.33, 0.12);
+    spout.name='Spring_Bamboo_Spout';
+    const brass=mat(0x835123,{metalness:.35,roughness:.46}),hemp=mat(0x462516);
+    function collar(y,r,h,m){
+      add(spout,mesh(new THREE.CylinderGeometry(r,r,h,20),m),0,y,0);
+    }
+    collar(.796,.132,1.59,reed);
+    for(const y of [.64,1.06,1.54])collar(y,.145,.034,brass);
+    for(let j=0;j<5;j++)collar(1.23+j*.029,.146,.022,hemp);
+    const nozzle=new THREE.Group();add(spout,nozzle,0,1.398,0,0,-.155,-Math.PI/2-.138);
+    add(nozzle,mesh(new THREE.CylinderGeometry(.118,.12,.83,24,1,true),reed),0,.304,0);
+    add(nozzle,mesh(new THREE.CylinderGeometry(.091,.092,.23,24,1,true),new THREE.MeshStandardMaterial({side:THREE.BackSide,color:0x251307})),0,.608,0);
+    add(nozzle,mesh(new THREE.CircleGeometry(.092,24),hemp),0,.5,0,-Math.PI/2,0,0);
+    add(nozzle,mesh(new THREE.RingGeometry(.09,.119,24),mat(0xe2c68a)),0,.721,0,-Math.PI/2,0,0);
+    for(const y of [.22,.26,.63])add(nozzle,mesh(new THREE.CylinderGeometry(.126,.126,.025,24),y>.6?brass:hemp),0,y,0);
+    // Local origin is the bamboo foot. Offset the ripples to the end of the falling arc.
+    const jetCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(.694,1.265,.108),new THREE.Vector3(1.014,1.203,.156),new THREE.Vector3(1.152,.309,.186));
+    const jet=new THREE.MeshPhongMaterial({color:0x89e6ed,transparent:true,opacity:.64,shininess:105,depthWrite:false});
+    add(spout,mesh(new THREE.TubeGeometry(jetCurve,26,.051,12,false),jet,false),0,0,0);
+    const movingWater=instanced(spout,new THREE.SphereGeometry(1,8,5),new THREE.MeshBasicMaterial({color:0xe4ffff,transparent:true,opacity:.8,depthWrite:false}),Array.from({length:26},()=>[0,0,0,.01]));
+    const stopMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function pour(time){
+      for(let i=0;i<26;i++){
+        const q=(i*.618034+time*(i<9?1.3:2.2))%1;
+        if(i<9){
+          jetCurve.getPoint(q,_instDummy.position);
+          _instDummy.position.z+=.043;
+          _instDummy.scale.set(.012,.024+.042*q,.014);
+        }else{
+          const r=.04+.19*q;
+          _instDummy.position.set(1.152+r*Math.cos(i*2.4),.324+q*(1-q)*(.31+i%4*.087),.186+r*Math.sin(i*2.4));
+          _instDummy.scale.setScalar(.009+.013*(1-q));
+        }
+        _instDummy.rotation.set(0,0,0);_instDummy.updateMatrix();movingWater.setMatrixAt(i,_instDummy.matrix);
+      }
+      movingWater.instanceMatrix.needsUpdate=true;
+    }
     var oldPropsStart = onsen.children.length;
     // 温泉旁木桶与木勺
     add(onsen, cyl(0.22, 0.19, 0.26, 10, C.honeyWood), 1.95, 0.15, 1.25);
@@ -1188,6 +1239,10 @@
     var smallGlow = mat(0xFFE3AE, { emissive: 0xFFB35C, emissiveIntensity: 0 });
     add(onsenLantern, box(0.24, 0.28, 0.24, smallGlow), 0, 0.9, 0);
     add(onsenLantern, mesh(new THREE.ConeGeometry(0.24, 0.18, 4), mat(C.darkWood, { flatShading: true })), 0, 1.13, 0, 0, Math.PI / 4, 0);
+    for(const side of [-1,1]){
+      for(const edge of [-1,1])add(onsenLantern,box(.028,.301,.028,0x422411),.122*side,.9,.122*edge);
+      add(onsenLantern,box(.313,.036,.313,0x4b2d19),0,.9+side*.146,0);
+    }
     lanternMeshes.push(smallGlow);
     var onsenHalo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: lanternGlowTex, color: 0xFFB65A, transparent: true, opacity: 0,
@@ -1200,6 +1255,26 @@
     add(onsenLantern, onsenLight, 0, 0.9, 0);
     lanternLights.push({ light: onsenLight, weight: 0.7 });
 
+    // Warm lattice lights. Decals give a small falloff without extra point lights.
+    const basalt=mat(0x494b41),timber=mat(0x402110),paper=mat(0xffdfa7,{emissive:0xff922e,emissiveIntensity:0});
+    lanternMeshes.push(paper);
+    const lattice=[],feet=[],shades=[],roofs=[];
+    for(const [x,z] of [[1.56,6.44],[-2.13,4.36],[3.86,3.32],[-3.1,-.64]]){
+      feet.push([x,.078,z,.48,.156,.48],[x,.172,z,.407,.05,.407]);
+      shades.push([x,.36,z,.289,.334,.289]);
+      roofs.push([x,.594,z,1,1,1,0,Math.PI/4,0]);
+      for(const sign of [-1,1]){
+        for(const corner of [-1,1])lattice.push([x+.153*sign,.36,z+.153*corner,.036,.35,.036]);
+        lattice.push([x,.36,z+sign*.15,.017,.33,.018],[x+sign*.15,.36,z,.018,.33,.017]);
+      }
+      for(const y of [.253,.454,.53])lattice.push([x,y,z,.346,.023,.346]);
+      const pool=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.8),new THREE.MeshBasicMaterial({map:lanternGlowTex,color:0xffab39,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+      add(island,noRaycast(pool),x,.043,z,-Math.PI/2,0,0);lanternHalos.push(pool);
+    }
+    const unit=new THREE.BoxGeometry(1,1,1);
+    for(const [spec,m,g] of [[feet,basalt,unit],[lattice,timber,unit],[shades,paper,unit],[roofs,basalt,new THREE.CylinderGeometry(.085,.347,.127,4)]]){
+      instanced(island,g,m,spec,{castShadow:true,receiveShadow:true}).name='Courtyard_Lanterns';
+    }
     // 轻薄可见的温泉蒸汽（单次 Points 绘制）
     var glowTex = makeGlowTexture();
     var steamPuffs = [];
@@ -2217,8 +2292,9 @@
         b.root.position.y = 0.30 + 0.018 * Math.sin(t * 2 + b.slot * 2) - 0.32 * Math.exp(-6 * b.age);
         b.root.rotation.z = 0.026 * Math.sin(t * 1.2 + b.slot);
       });
+      pour(stopMotion?0:t);
       springWaves.forEach(function(w,i){
-        var a = (t * .56 + i / 3) % 1;
+        var a = ((stopMotion?0:t) * .56 + i / 3) % 1;
         w.scale.setScalar(.085 + .38 * a);
         w.material.opacity = .55 * (1-a);
       });
@@ -2347,6 +2423,24 @@
       });
     });
     // M01 is authored Y-up, with the entrance toward +Z and the origin at ground level.
+    const mineral=new THREE.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png');
+    mineral.wrapS=mineral.wrapT=THREE.RepeatWrapping;mineral.repeat.set(2.3,2.3);
+    const flecks=canvasTexture(makeCanvas(256,256,(ctx)=>{
+      let seed=171;
+      const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      ctx.fillStyle='#ededeb';ctx.fillRect(0,0,256,256);
+      for(let n=0;n<10800;n++){
+        ctx.fillStyle=n%3?'#312b222d':'#ffffffaa';
+        ctx.fillRect(rnd()*256,rnd()*256,.4+rnd()*2,.5+rnd()*1.3);
+      }
+      for(let k=0;k<18;k++){
+        let x=rnd()*256,y=rnd()*256;
+        ctx.beginPath();ctx.moveTo(x,y);
+        for(let j=0;j<14;j++)ctx.lineTo(x+=rnd()*3,y+=rnd()*4-1.3);
+        ctx.strokeStyle='#5c483232';ctx.lineWidth=.7;ctx.stroke();
+      }
+    }),1.54,1.54);
+    basalt.map=flecks;basalt.bumpMap=mineral;basalt.bumpScale=.043;
     // Keep the procedural building visible until the entire GLB has decoded.
     if (THREE.GLTFLoader) {
       new THREE.GLTFLoader().load('assets/models/M01_Wuyi_V1.0.glb', function (asset) {
@@ -2357,6 +2451,9 @@
           count++;
           part.userData.noRaycast = true;
           part.castShadow = part.receiveShadow = true;
+          if(part.material.name==='T16 Streamstone' && part.geometry.attributes.uv){
+            const stone=part.material;stone.bumpMap=flecks;stone.bumpScale=.018;stone.roughness=.91;stone.needsUpdate=true;
+          }
           if (part.material.name === 'Silk') {
             silk = part.material;
             part.castShadow = false;
@@ -2417,11 +2514,23 @@
       if (!parts.every(function (part) { return part && part.isMesh; })) return;
       parts.forEach(function (part) { part.castShadow = part.receiveShadow = true; });
       parts[4].material.side = THREE.DoubleSide;
-      new THREE.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png', function (tex) {
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        parts.slice(0,3).forEach(function (part) {
-          part.material.bumpMap = tex; part.material.bumpScale = 0.05; part.material.needsUpdate = true;
-        });
+      parts.slice(0,3).forEach(function(part,i){
+        const m=part.material;
+        m.map=flecks;m.bumpMap=mineral;m.bumpScale=i===1?.072:.045;m.roughness=i===1?.48:.88;
+        if(i===1){
+          const p=part.geometry.attributes.position,c=part.geometry.attributes.color;
+          for(let j=0;j<p.count;j++){
+            const h=p.getY(j)+.02*Math.sin(13*p.getX(j)+5*p.getZ(j));
+            const damp=THREE.MathUtils.smoothstep(h,.31,.43);
+            for(let k=0;k<3;k++)c.array[j*c.itemSize+k]*=.48+.52*damp+.062*k*(1-damp);
+          }
+          c.needsUpdate=true;
+          m.onBeforeCompile=shader=>{
+            shader.vertexShader='varying float wetEdge;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwetEdge=smoothstep(.31,.43,position.y);');
+            shader.fragmentShader='varying float wetEdge;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.22,.83,wetEdge);');
+          };
+        }
+        m.needsUpdate=true;
       });
       island.add(noRaycast(garden));
       if(seasons) seasons.apply();
@@ -2433,7 +2542,7 @@
       for (var k=0;k<3;k++) {
         var wave = new THREE.Mesh(new THREE.RingGeometry(0.93,1,48),
           new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,color:0xe5fff9}));
-        add(onsen,noRaycast(wave),-.79,.327,-1.23,-Math.PI/2,0,0);
+        add(onsen,noRaycast(wave),-.398,.327,-1.164,-Math.PI/2,0,0);
         springWaves.push(wave);
       }
       var tools = buildItemSafe('bathbucket');
