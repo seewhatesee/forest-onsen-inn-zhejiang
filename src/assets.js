@@ -584,6 +584,45 @@
       add(x, roundedBoxGeo(0.45, 0.45, 0.45, 0.08), clay(P.skyBlue || C.straw), 0, 0.225, 0);
       return x;
     })();
+    // Plating and hand-finished edges share the item prototype and pick target.
+    function ring(radius,y,tint,thickness) {
+      add(g,torusGeo(radius,thickness||.004,6,28),mat(tint,.32),0,y,0,Math.PI/2);
+    }
+    if (id==='wuyang' || id==='wonton') {
+      const tea=id==='wuyang';
+      ring(tea ? .176:.228,tea ? .251:.209,tea?0xf4ce84:0x476288);
+      for(let i=0;i<6;i++){
+        const a=i*2.4,r=tea ? .109:.14;
+        ellip(g,tea?0xe3ee99:0x5f9135,.012,.005,.006,Math.cos(a)*r,tea ? .244:.201,Math.sin(a)*r,0,a,0);
+      }
+    }
+    if (id==='taro'){
+      for(let i=0;i<6;i++){
+        const a=i*1.047;
+        ellip(g,0x568340,.016,.007,.009,.194*Math.cos(a),.049,.161*Math.sin(a),0,a,0);
+      }
+    }
+    if(id==='milk'){
+      add(g,cylGeo(.118,.118,.103,24),0x438f92,0,.174,0);
+      ellip(g,0xfff3ce,.046,.039,.008,0,.174,.119);
+      ring(.119,.224,0xf7dca2);ring(.119,.124,0xf7dca2);
+    }
+    if(id==='soymilk')ring(.135,.325,0xa36442);
+    if(id==='orangejuice')ring(.126,.437,0xfff1d2);
+    if(id==='steamedbun') {
+      ring(.224,.047,0xb3753a,.013);ring(.224,.017,0xd8ab67,.014);
+    }
+    if(id==='sandwich'){
+      for(let j=0;j<6;j++)ellip(g,0xc98a48,.007,.004,.016,(j%3-1)*.065,.194,Math.floor(j/3)*.064-.04,0,j,0);
+    }
+    if(id==='sponge'){
+      for(let j=0;j<5;j++)ellip(g,0xe1b153,.011,.014,.005,(j-2)*.068,.07,.159-(j-2)*.008);
+    }
+    if(FSI.fabric && (id==='towel'||id==='bathbucket'||id==='steamedbun')){
+      const cloth=g.children[0];
+      cloth.material=cloth.material.clone();cloth.material.bumpMap=FSI.fabric(11);
+      cloth.material.bumpScale=id==='towel' ? .003:.001;
+    }
     g.userData.itemId = id;
     g.userData.pick = { type: 'item', itemId: id };
     return g;
@@ -641,7 +680,7 @@
     var h = group(head, 0, R * 0.82, -R * 0.04, tilt ? tilt[0] : -0.08, 0, tilt ? tilt[1] : 0.10);
     var k = R / 0.24;
     h.scale.set(k, k, k);
-    add(h, cylGeo(0.34, 0.36, 0.036, 20), A.strawHat, 0, 0, 0);
+    add(h, cylGeo(0.34, 0.36, 0.036, 20), FSI.fabric ? new THREE.MeshStandardMaterial({map:FSI.fabric(11)}) : A.strawHat, 0, 0, 0);
     add(h, torusGeo(0.35, 0.015, 6, 22), P.honeyWood || 0xD9A96E, 0, 0, 0, Math.PI / 2, 0, 0);
     add(h, cylGeo(0.17, 0.20, 0.13, 18), A.strawHat, 0, 0.075, 0);
     ellip(h, A.strawHat, 0.17, 0.055, 0.17, 0, 0.14, 0);

@@ -344,7 +344,7 @@
       bunny: ['家兔 · 到访武义', '一对长耳朵'],
       tanuki: ['貉 · 到访武义', '深色眼罩']
     }[species];
-    refs.guestName.textContent = visitor ? visitor[0] : active.name || SPECIES_ZH[species] || '森林小客人';
+    refs.guestName.textContent = visitor ? visitor[0].replace('到访武义','到访'+(config().shop.locality || '武义')) : active.name || SPECIES_ZH[species] || '森林小客人';
     refs.guestSub.textContent = (SPECIES_EN[species] || 'Guest') + ' · ' + (visitor ? visitor[1] : '请听一听');
     refs.waitBadge.textContent = wsActive.badge;
     refs.guestSub.textContent = (active.lang === 'zh-CN' ? '普通话' : 'EN') + ' · ' + refs.guestSub.textContent;

@@ -366,12 +366,12 @@
   }
 
   /* ---------- 语音与暂停耐心 ---------- */
-  var sceneryOnly = false;
+  var sceneryOnly = false, atlasOpen = false;
   function bathingView() {
     return !!(world && world.lens && world.lens.mode() === 2);
   }
   function isPaused() {
-    return !!(sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -985,6 +985,7 @@
     }, 250);
   }
   function enterNightRest(fresh) {
+    if(atlasOpen) global.document.getElementById('journey').close();
     restActive = true;
     if (world && world.lens) world.lens.select(0);
     if (fresh) state.restEndsAt = Date.now() + num(CFG.restMinutes, 45) * 60 * 1000;
@@ -1202,7 +1203,7 @@
     return typeof v === 'number' ? v : -1;
   }
   function onCanvasPointer(clientX, clientY) {
-    if (sceneryOnly || bathingView() || restActive || stickerBookOpen || !world) return;
+    if (atlasOpen || sceneryOnly || bathingView() || restActive || stickerBookOpen || !world) return;
     var hit = safeCall(world, 'raycast', [clientX, clientY]);
     if (!hit || typeof hit !== 'object') return;
     var type = hit.type;
@@ -1284,7 +1285,7 @@
     if (birdUpdate) {
       try { birdUpdate(dt); } catch (err) { console.warn('Bird update', err); birdUpdate = null; }
     }
-    if (!observingBird) safeCall(world, 'update', [dt, now / 1000]);
+    if (!atlasOpen && !observingBird) safeCall(world, 'update', [dt, now / 1000]);
     tick(dt);
   }
 
@@ -1423,12 +1424,18 @@
       fillSeats();
     }
     attachEvents();
+    if (FSI.openAtlas && world && world.visit) {
+      FSI.openAtlas(world,function(open){
+        atlasOpen=open;
+        if(open)stopAllSpeech();
+      });
+    }
     if (FSI.Birds) {
       try {
         birdUpdate = FSI.Birds(world, function (open) {
           observingBird = open;
           if (open) stopAllSpeech();
-        }, function () { return restActive || stickerBookOpen; });
+        }, function () { return atlasOpen || restActive || stickerBookOpen; });
       } catch (err) { console.warn('Birds unavailable', err); }
     }
     refreshUI(true);

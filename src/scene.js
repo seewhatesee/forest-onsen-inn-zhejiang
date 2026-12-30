@@ -1850,6 +1850,23 @@
       });
     }
 
+    // A shared woven sun hat sits between the ears and stays out of the pool.
+    var strawCap;
+    function addWovenHat(model,species) {
+      if(!FSI.fabric || !['fox','tanuki'].includes(species))return;
+      if(!strawCap){
+        strawCap=new THREE.Group();
+        strawCap.name='T11_WovenHat';
+        const weave=new THREE.MeshStandardMaterial({map:FSI.fabric(11),roughness:.89});
+        const band=new THREE.MeshStandardMaterial({color:0x286258});
+        add(strawCap,new THREE.Mesh(new THREE.CylinderGeometry(.19,.23,.032,28),weave),0,0,0);
+        add(strawCap,new THREE.Mesh(new THREE.CylinderGeometry(.109,.144,.123,24),weave),0,.068,0);
+        add(strawCap,new THREE.Mesh(new THREE.CylinderGeometry(.141,.15,.033,24),band),0,.035,0);
+      }
+      const hat=strawCap.clone();
+      hat.position.set(0,1.077,.055);hat.rotation.z=species==='fox'?-.11:.11;
+      model.add(hat);
+    }
     function setGuest(index, species) {
       if (index !== 0 && index !== 1) return null;
       removeGuest(index);
@@ -1877,6 +1894,7 @@
           if (!template || slot.group !== g) return;
           var model = template.clone(true);
           clearGroup(g);
+          addWovenHat(model,species);
           g.add(model);
           g.scale.setScalar(1);
           g.rotation.set(0, 0, 0);
@@ -2302,6 +2320,8 @@
         }
       }
 
+      if (seasons) seasons.update(t);
+      if (animateGarden) animateGarden(t,bathers,sunPathBase,current.sunIntensity);
       if (lens) lens.render(step); else renderer.render(scene, camera);
     }
 
@@ -2373,7 +2393,22 @@
     aoMesh.renderOrder = 1;
 
     var lens = FSI.lens ? FSI.lens(renderer,scene,camera,island,camTarget) : null;
+    var seasons = FSI.seasons && FSI.seasons(island);
     var springWaves = [];
+    var animateGarden = FSI.gardenDetails && FSI.gardenDetails({
+      island, onsen, waterMat, steamMat, clouds, seaBaseMat, seaRippleMat, foamMat, sunPathMat, scene
+    });
+    if (FSI.fabric) {
+      norenMat.map = shelfNorenMat.map = FSI.fabric(5);
+      // A small woven folding screen on the courtyard side of the pool.
+      for (let j=0;j<3;j++) {
+        const panel=new THREE.Mesh(new THREE.PlaneGeometry(.72,.85),
+          new THREE.MeshStandardMaterial({map:FSI.fabric(5),side:THREE.DoubleSide}));
+        add(island,noRaycast(panel),4.4+j*.74,1.03,-4.52);
+      }
+      add(island,noRaycast(box(2.62,.06,.06,C.darkWood)),5.14,1.49,-4.52);
+      for(let side of [-1,1]) add(island,noRaycast(cyl(.044,.05,1.6,8,C.darkWood)),5.14+side*1.18,.8,-4.52);
+    }
     function gardenReady(asset) {
       var garden = asset.scene;
       var parts = ['Court_Flagstones','Spring_Rim','Spring_Bed','Garden_Branches','Garden_Leaves']
@@ -2388,6 +2423,7 @@
         });
       });
       island.add(noRaycast(garden));
+      if(seasons) seasons.apply();
       [stepMesh,stepMoss,onsenRockMesh,rimMoss].concat(oldProps).forEach(function(o){o.visible=false;});
       swayGroups.forEach(function (tree) { tree.group.visible = false; });
       waterMat.color.setHex(0x45b6ac);waterMat.opacity = 0.55;
@@ -2479,6 +2515,7 @@
       shadow.position.y = -1.919;
       base.add(table, shadow);
       island.add(noRaycast(base));
+      if(seasons) seasons.apply();
       originalGround.concat([seaBase, seaRipple, foamRing, sunPath, sparkleMesh, boat, pier])
         .forEach(function (o) { o.visible = false; });
     }
@@ -2500,6 +2537,16 @@
           if (/^StoolRight/.test(o.name)) seatParts[1].push(o);
         });
         if (!seatParts[0].length || !seatParts[1].length) return;
+        if (FSI.fabric) {
+          furniture.traverse(function(o){if(o.isMesh && o.material.name==='Lacquer') o.visible=false;});
+          shelfStandX.forEach(function(x,i){
+            const icon=new THREE.PlaneGeometry(.43,.35);
+            const uv=icon.attributes.uv;
+            for(let j=0;j<uv.count;j++)uv.setX(j,(uv.getX(j)+i)/4);
+            const sign=new THREE.Mesh(icon,new THREE.MeshStandardMaterial({map:FSI.fabric(10),transparent:true,depthWrite:false}));
+            add(island,noRaycast(sign),x,2.516,-.018);
+          });
+        }
         island.add(furniture);
         island.updateWorldMatrix(true, true);
         seatParts.forEach(function (parts, i) {
@@ -2535,6 +2582,7 @@
     return {
       scene: scene,
       lens: lens,
+      visit: seasons && seasons.visit,
       hideLegacyGulls: function () { flyingGulls.forEach(function (v) { v.group.visible = false; }); },
       camera: camera,
       renderer: renderer,

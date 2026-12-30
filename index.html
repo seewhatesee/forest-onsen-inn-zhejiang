@@ -8,23 +8,38 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="birds.css?v=b03-1">
   <link rel="stylesheet" href="lens.css?v=view-8">
+  <link rel="stylesheet" href="atlas.css?v=atlas9">
 </head>
 <body>
   <div id="app" aria-label="森林温泉旅馆 3D 场景"></div>
   <nav id="wuyi-lens" aria-label="镜头切换">
     <button aria-pressed="true">全景</button><button aria-pressed="false">柜台</button><button aria-pressed="false">温泉</button>
   </nav>
+  <button id="atlas-open" type="button" aria-haspopup="dialog">浙地四时 · 武义</button>
+  <dialog id="journey" aria-labelledby="atlas-title">
+    <header>
+      <div><h2 id="atlas-title">浙地四时</h2><small>风物沙盘 · 地形与位置为艺术示意</small></div>
+      <label>俯瞰 <input id="angle" type="range" min="1" max="94" value="48" aria-label="地形倾角"> 斜看</label>
+      <button type="button" id="leave-map">返回</button>
+    </header>
+    <div id="terrain"><span class="north">↑<br>北</span><span class="sea">东海</span></div>
+    <footer><div aria-live="polite"><b id="destination"></b><span id="description"></span></div>
+      <button type="button" id="arrive">返回小店</button></footer>
+  </dialog>
   <div id="ui-root"></div>
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/GLTFLoader.js"></script>
   <script src="src/config.js?v=garden-6"></script>
   <script src="src/audio.js?v=garden-6"></script>
-  <script src="src/assets.js?v=garden-6"></script>
-  <script src="src/lens.js?v=garden-6"></script>
-  <script src="src/scene.js?v=garden-6"></script>
-  <script src="src/ui.js?v=view-8"></script>
+  <script src="src/nature.js?v=atlas9"></script>
+  <script src="src/assets.js?v=atlas9"></script>
+  <script src="src/lens.js?v=atlas9"></script>
+  <script src="src/seasons.js?v=atlas9"></script>
+  <script src="src/atlas.js?v=atlas9"></script>
+  <script src="src/scene.js?v=atlas9"></script>
+  <script src="src/ui.js?v=atlas9"></script>
   <script src="src/birds.js?v=garden-6"></script>
-  <script src="src/game.js?v=view-8"></script>
+  <script src="src/game.js?v=atlas9"></script>
 </body>
 </html>
