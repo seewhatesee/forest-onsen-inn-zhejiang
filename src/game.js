@@ -1401,7 +1401,15 @@
   function boot() {
     loadState();
     var container = global.document && (global.document.getElementById('app') || global.document.body);
-    world = FSI.World && typeof FSI.World.create === 'function' ? FSI.World.create(container) : null;
+    try {
+      world = FSI.World && typeof FSI.World.create === 'function' ? FSI.World.create(container) : null;
+    } catch (error) {
+      if (!/creating WebGL context/i.test(error.message) || !FSI.openAtlas) throw error;
+      global.document.body.classList.add('paper-view');
+      global.document.getElementById('retry-game').onclick=function(){global.location.reload();};
+      FSI.openAtlas(null,function(){});
+      return;
+    }
     safeCall(world, 'setBathGuests', [state.bathGuests.slice()]);
     audio = FSI.Audio || null;
     var uiInit = safeCall(FSI.UI, 'init', [callbacks]);

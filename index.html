@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="birds.css?v=b03-1">
   <link rel="stylesheet" href="lens.css?v=view-8">
-  <link rel="stylesheet" href="atlas.css?v=atlas9">
+  <link rel="stylesheet" href="atlas.css?v=atlas10">
 </head>
 <body>
   <div id="app" aria-label="森林温泉旅馆 3D 场景"></div>
@@ -16,6 +16,9 @@
     <button aria-pressed="true">全景</button><button aria-pressed="false">柜台</button><button aria-pressed="false">温泉</button>
   </nav>
   <button id="atlas-open" type="button" aria-haspopup="dialog">浙地四时 · 武义</button>
+  <section id="no-graphics"><h2>浙地四时 · 风物预览</h2>
+    <p>当前浏览器未能启动 WebGL。你可以先看地图，或用支持 WebGL 的浏览器打开 3D 小店。</p>
+    <button id="retry-game" type="button">重新加载小店</button></section>
   <dialog id="journey" aria-labelledby="atlas-title">
     <header>
       <div><h2 id="atlas-title">浙地四时</h2><small>风物沙盘 · 地形与位置为艺术示意</small></div>
@@ -32,14 +35,14 @@
   <script src="vendor/GLTFLoader.js"></script>
   <script src="src/config.js?v=garden-6"></script>
   <script src="src/audio.js?v=garden-6"></script>
-  <script src="src/nature.js?v=atlas9"></script>
-  <script src="src/assets.js?v=atlas9"></script>
-  <script src="src/lens.js?v=atlas9"></script>
-  <script src="src/seasons.js?v=atlas9"></script>
-  <script src="src/atlas.js?v=atlas9"></script>
-  <script src="src/scene.js?v=atlas9"></script>
-  <script src="src/ui.js?v=atlas9"></script>
+  <script src="src/nature.js?v=atlas10"></script>
+  <script src="src/assets.js?v=atlas10"></script>
+  <script src="src/lens.js?v=atlas10"></script>
+  <script src="src/seasons.js?v=atlas10"></script>
+  <script src="src/atlas.js?v=atlas10"></script>
+  <script src="src/scene.js?v=atlas10"></script>
+  <script src="src/ui.js?v=atlas10"></script>
   <script src="src/birds.js?v=garden-6"></script>
-  <script src="src/game.js?v=atlas9"></script>
+  <script src="src/game.js?v=atlas10"></script>
 </body>
 </html>

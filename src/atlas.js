@@ -11,8 +11,45 @@
   ];
   // Generalised coastline, Hangzhou Bay and the Zhoushan archipelago.
   const shore=[[118.03,29.19],[118.19,29.42],[118.44,29.48],[118.50,29.64],[118.86,29.95],[118.85,30.15],[118.99,30.35],[119.3,30.30],[119.41,30.51],[119.24,30.61],[119.52,30.9],[119.68,31.16],[119.98,30.96],[120.31,30.93],[120.52,31.03],[120.73,30.97],[120.92,31.02],[121.0,30.82],[121.27,30.70],[121.14,30.57],[120.84,30.43],[120.46,30.37],[120.27,30.22],[120.61,30.12],[120.83,30.14],[121.14,30.31],[121.46,30.37],[121.57,30.18],[121.73,29.98],[122.01,29.9],[121.88,29.72],[121.50,29.55],[121.80,29.57],[121.98,29.45],[121.93,29.22],[121.69,29.13],[121.59,29.27],[121.48,29.12],[121.78,28.86],[121.51,28.70],[121.61,28.52],[121.59,28.26],[121.37,28.36],[121.14,28.34],[121.21,28.18],[120.85,27.99],[120.84,27.82],[120.6,27.57],[120.66,27.36],[120.40,27.14],[120.2,27.31],[119.98,27.32],[119.78,27.30],[119.64,27.57],[119.35,27.72],[119.12,27.62],[118.87,27.83],[118.72,28.15],[118.42,28.29],[118.45,28.52],[118.19,28.71],[118.14,28.97]];
-  function relief(stage,pins){
-    const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  // Project the same mesh onto canvas when a second GPU context is unavailable.
+  function paperRenderer(){
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    let ratio=1;
+    return {domElement:canvas,setPixelRatio(v){ratio=v},
+      setSize(w,h){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)},
+      render(scene,cam){
+        cam.updateMatrixWorld();scene.updateMatrixWorld();
+        const w=canvas.width/2,h=canvas.height/2,faces=[];
+        scene.traverse(m=>{
+          if(!m.isMesh)return;
+          const {position:p,color:colors}=m.geometry.attributes;
+          const v=[],ids=m.geometry.index?.array;
+          for(let i=0;i<p.count;i++){
+            const point=new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
+            const q=point.clone().project(cam);v.push([w*(1+q.x),h*(1-q.y),q.z,point]);
+          }
+          const end=ids?ids.length:p.count;
+          for(let i=0;i<end;i+=3){
+            const j=ids?ids[i]:i,a=v[j],b=v[ids?ids[i+1]:i+1],c=v[ids?ids[i+2]:i+2];
+            if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0)continue;
+            const n=new T.Triangle(a[3],b[3],c[3]).getNormal(new T.Vector3());
+            const tint=colors?new T.Color().fromBufferAttribute(colors,j):m.material.color.clone();
+            const pigment=tint.multiplyScalar(.75+.31*n.y-.23*n.x+.16*n.z).getStyle();
+            faces.push([a,b,c,pigment,a[2]+b[2]+c[2]]);
+          }
+        });
+        ctx.clearRect(0,0,2*w,2*h);ctx.lineWidth=.72;
+        faces.sort((a,b)=>b[4]-a[4]);
+        for(const [a,b,c,col] of faces){
+          ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(c[0],c[1]);ctx.closePath();
+          ctx.fillStyle=ctx.strokeStyle=col;ctx.fill();ctx.stroke();
+        }
+      }};
+  }
+  function relief(stage,pins,preview){
+    let renderer;
+    try{renderer=preview?paperRenderer():new T.WebGLRenderer({alpha:true,antialias:true})}
+    catch(e){renderer=paperRenderer()}
     stage.prepend(renderer.domElement);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const scene=new T.Scene(),cam=new T.OrthographicCamera(-3,3,3,-3,.1,60);
@@ -91,6 +128,8 @@
   F.openAtlas=function(world,pause){
     const $=id=>document.getElementById(id),dialog=$('journey'),stage=$('terrain'),entry=$('atlas-open');
     let active=0,chosen=0,draw;
+    const preview=!world;
+    if(preview)$('arrive').hidden=true;
     function select(i){
       chosen=i;
       pins.forEach((pin,j)=>pin.setAttribute('aria-pressed',String(i===j)));
@@ -109,10 +148,11 @@
     entry.onclick=()=>{
       dialog.showModal();pause(true);select(active);
       if(!draw){
-        try{draw=relief(stage,pins)}catch(e){stage.classList.add('no-gl');console.warn('Map fallback',e)}
+        try{draw=relief(stage,pins,preview)}catch(e){stage.classList.add('no-gl');console.warn('Map fallback',e)}
       }
       resize();
     };
+    if(preview)entry.onclick();
     $('angle').oninput=resize;window.addEventListener('resize',resize);
     dialog.onclose=()=>pause(false);
     $('leave-map').onclick=()=>dialog.close();
