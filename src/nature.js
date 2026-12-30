@@ -76,14 +76,82 @@
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
     const ferns=mesh(group,geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91}),0,0,0);
     ferns.receiveShadow=true;
-    const butterflies=[];
-    for(const [x,z] of [[-5,1.7],[5.8,2.7]]){
-      const pivot=new T.Group();group.add(pivot);
-      const shape=new T.Shape();shape.moveTo(0,0);shape.bezierCurveTo(.15,.2,.24,.05,.106,-.02);
-      shape.bezierCurveTo(.16,-.14,.03,-.14,0,0);
-      const g=new T.ShapeGeometry(shape),mat=new T.MeshStandardMaterial({color:x<0?0xffd374:0xfff5d9,side:T.DoubleSide});
-      const wings=[-1,1].map(s=>{let w=mesh(pivot,g,mat,0,0,0);w.scale.x=s;return w});
-      butterflies.push({pivot,wings,x,z});
+    // Local +Z points toward the head. Mirrored forewings lead the hindwings in flight.
+    const butterflies=[],V=T.Vector3;
+    const ink=new T.MeshStandardMaterial({color:0x38272a,roughness:.8});
+    const antenna=new T.TubeGeometry(new T.QuadraticBezierCurve3(
+      new V(0,.008,.052),new V(.014,.078,.092),new V(.061,.054,.128)),8,.0038,4,false);
+    const bead=new T.SphereGeometry(1,10,7);
+    function wingGeometry(hind,blue){
+      const pos=[],color=[],ids=[];
+      function point(x,y,z,tint){
+        pos.push(x,y,z);const c=new T.Color(tint).convertSRGBToLinear();color.push(c.r,c.g,c.b);
+        return pos.length/3-1;
+      }
+      const base=hind?-.022:.012,interior=blue?(hind?0x49a8bf:0x99e5df):(hind?0xe98019:0xffc333);
+      const outline=hind?[[.042,.011],[.147,.011],[.204,-.041],[.192,-.095],[.15,-.138],[.075,-.136],[.023,-.071]]:
+        [[.04,.0],[.18,-.007],[.253,.06],[.291,.146],[.263,.182],[.156,.156],[.04,.077]];
+      function fan(points,height,col){
+        const m=point(.014,height,base,col);
+        for(let i=0;i<points.length-1;i++){
+          const [x,z]=points[i],[u,v]=points[i+1];
+          ids.push(m,point(x,height,z,col),point(u,height,v,col));
+        }
+      }
+      fan(outline,0,0x28242f);
+      for(const sign of [-1,1]){
+        for(let j=0;j<outline.length-1;j++){
+          const [x,z]=outline[j],[u,v]=outline[j+1],factor=j===3?.69:.83;
+          const p=(f,r)=>[(x*(1-f)+u*f)*r,base+(z*(1-f)+v*f-base)*r];
+          fan([p(.07,factor),p(.52,factor+.042),p(.94,factor)],sign*.0015,interior);
+          if(j>0&&j<5){
+            const [sx,sz]=p(.5,.94),o=point(sx,sign*.003,sz,0xfff4d2);
+            for(let n=0;n<7;n++){
+              const dot=k=>point(sx+.009*cos(k*2*pi/7),sign*.003,sz+.009*sin(k*2*pi/7),0xfff4d2);
+              ids.push(o,dot(n),dot(n+1));
+            }
+          }
+        }
+      }
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(color,3));
+      geometry.setIndex(ids);geometry.computeVertexNormals();return geometry;
+    }
+    const wingMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.74});
+    for(let i=0;i<2;i++){
+      const pivot=new T.Group(),wings=[];pivot.name='Butterfly_'+i;group.add(pivot);
+      mesh(pivot,bead,ink,0,0,0).scale.set(.019,.019,.104);
+      mesh(pivot,bead,ink,0,.009,.073).scale.setScalar(.026);
+      for(const side of [-1,1])mesh(pivot,antenna,ink,0,0,0).scale.x=side;
+      for(const hind of [true,false]){
+        const geometry=wingGeometry(hind,i===1);
+        for(const side of [-1,1]){
+          const part=mesh(pivot,geometry,wingMat,0,hind?-.004:.004,0);
+          part.scale.x=side;wings.push({part,side,hind});
+        }
+      }
+      butterflies.push({pivot,wings,pose:new T.Quaternion(),flight:new T.Quaternion()});
+    }
+    const upAxis=new V(0,1,0),rotation=new T.Euler(),offset=new V();
+    function flutter(t){
+      butterflies.forEach(({pivot,wings,pose,flight},i)=>{
+        const flower=island.userData.landings?.[i];
+        pivot.visible=!!flower;if(!flower)return;
+        const age=reduced?0:(t+i*4.64)%(10.7+i*1.29);
+        const f=Math.max(0,(age-3)/(7.7+i*1.29)),a=2*pi*f;
+        const airborne=sin(a*.5)**2,flap=Math.min(1,airborne*12);
+        const s=i?-1:1;
+        offset.set(s*(1.15*sin(a)+.53*sin(2*a)),.91+.18*sin(3*a+i),.79*cos(a)-.45);
+        pivot.position.copy(flower.point).addScaledVector(offset,airborne);
+        pose.setFromUnitVectors(upAxis,flower.axis);
+        flight.setFromEuler(rotation.set(-.15,s*1.4*cos(a),.26*sin(a),'YXZ'));
+        pivot.quaternion.copy(pose).slerp(flight,flap);
+        for(const {part,side,hind} of wings){
+          const beat=.49+.81*sin(t*(i?30:34)-(hind?.36:0));
+          part.rotation.z=side*((1-flap)*(1.07+.19*sin(2*t+i))+flap*beat);
+        }
+      });
     }
     // Water normal field, caustics, steam and individual wakes.
     const normal=tex(6);normal.repeat.set(2.3,2.3);
@@ -122,11 +190,7 @@
         w.visible=true;w.position.x=b.root.position.x;w.position.z=b.root.position.z;
         w.scale.set(1.01+r*.65,.86+r*.56,1);w.material.opacity=.65*(1-r);
       });
-      butterflies.forEach(({pivot,wings,x,z},i)=>{
-        const p=t*.67+i*4;
-        pivot.position.set(x+.45*cos(p),.76+.21*sin(2*p),z+.38*sin(p));pivot.rotation.y=-p;
-        wings.forEach((w,k)=>w.rotation.y=(k?1:-1)*(.72+.57*sin(18*t)));
-      });
+      flutter(t);
     };
   };
 })(window.FSI,THREE);

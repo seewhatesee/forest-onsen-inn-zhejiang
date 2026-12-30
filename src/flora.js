@@ -132,6 +132,69 @@
         bloom(q,.112,choose([0xffd824,0xffed55,0xffbd13]),4);
       }
     }
+    // A curved stem supports two overlapping ray whorls and a spiralled seed head.
+    const landings=[];
+    function sunflower(x,z,h,azimuth,lift){
+      const base=new V(x,.016,z),axis=new V(sin(azimuth),lift,cos(azimuth)).normalize();
+      const side=new V(cos(azimuth),0,-sin(azimuth)),up=axis.clone().cross(side);
+      const centre=new V(x+.1*h,h,z+.09),radius=.157*Math.sqrt(h);
+      let prev=base;
+      for(let i=1;i<=7;i++){
+        const t=i/7,p=base.clone().lerp(centre,t).addScaledVector(axis,-.09*sin(pi*t));
+        limb(prev,p,.021,.017,0x528135);prev=p;
+        if(i===2||i===4||i===5){
+          const a=i*2.37+azimuth,petiole=shoot(p,a,.087,.09);
+          limb(p,petiole,.012,.009,0x618338);
+          const leafTip=shoot(petiole,a,-.081,.34),spine=shoot(petiole,a,.048,.14);
+          limb(petiole,spine,.008,.005,0xb2c266);
+          for(let sign of [-1,1]){
+            const edge=shoot(spine,a+sign*pi/2,-.05,.127);
+            const root=vertex(green,petiole,0x688534,.8),mid=vertex(green,spine,0x9dbd4d,1);
+            const outer=vertex(green,edge,0x5e8937,1),tip=vertex(green,leafTip,0x436733,1);
+            const lobe=vertex(green,shoot(petiole,a+sign*1.53,-.013,.087),0x537b35,.94);
+            green.i.push(root,lobe,mid,lobe,outer,mid,mid,outer,tip);
+          }
+        }
+      }
+      const at=(a,r,d)=>centre.clone().addScaledVector(side,radius*r*cos(a)).addScaledVector(up,radius*r*sin(a)).addScaledVector(axis,d*radius);
+      for(let j=0;j<32;j++){
+        const a=j*pi/8+(j>=16?.17:0),back=j<16,len=(back?1.88:1.64)+rnd()*.22;
+        const c=back?0xe88b16:choose([0xffdd39,0xffc41d,0xffe15d]);
+        const root=vertex(green,at(a,.72,-.05),0xe7890b,.9);
+        const mid=vertex(green,at(a,1.37,back?-.04:.15),c,1.14);
+        const tip=vertex(green,at(a+.035,len,back?-.35:.04),c,1.09);
+        for(let s of [-1,1]){
+          const edge=vertex(green,at(a+s*.164,1.36,back?-.17:.03),c,.94);
+          const end=vertex(green,at(a+s*.097,len-.16,back?-.26:.07),c,1.12);
+          green.i.push(root,mid,edge,mid,edge,end,mid,end,tip);
+        }
+      }
+      const core=vertex(green,at(0,0,.31),0x4b2916,1);
+      for(let j=0;j<24;j++){
+        const a=j*pi/12;
+        green.i.push(core,vertex(green,at(a,.96,.02),0x985119,1),vertex(green,at(a+pi/12,.96,.02),0x985119,1));
+      }
+      for(let j=1;j<=76;j++){
+        const a=j*2.39996,r=.91*Math.sqrt(j/76),p=at(a,r,.34-.29*r);
+        limb(p,p.clone().addScaledVector(axis,.009),.012,.007,choose([0x5d3216,0xb86318,0xe2a13b]));
+      }
+      landings.push({point:at(0,0,.6),axis,side});
+    }
+    if([0,2,3].includes(id)){
+      sunflower(-6.26,3.66,1.22,.72,.31);
+      sunflower(5.73,3.37,1.06,-.19,.52);
+      sunflower(-6.82,3.23,.89,.21,-.07);
+      sunflower(6.23,3.1,.76,.66,.07);
+    }
+    if(!landings.length&&!winter){
+      for(const x of [-6.3,5.76]){
+        const point=new V(x,.67,x<0?3.93:3.44);
+        limb(new V(x,0,point.z),point,.012,.006,0x64823c);
+        bloom(point,.124,spring?0xffd317:0xffc97f);
+        point.y+=.078;landings.push({point,axis:new V(0,1,0),side:new V(1,0,0)});
+      }
+    }
+    island.userData.landings=landings;
     for(const [g,name] of [[wood,'Branchwork'],[green,'Leaves_and_flowers']]){
       const geo=new T.BufferGeometry();
       for(const [key,values] of [['position',g.p],['color',g.c]])geo.setAttribute(key,new T.Float32BufferAttribute(values,3));
