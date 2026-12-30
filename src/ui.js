@@ -110,7 +110,8 @@
       '</div>' +
 
       '<div class="fsi-bottom">' +
-        '<section class="fsi-order-card liquid-glass" aria-label="客人订单">' +
+        '<button type="button" class="fsi-scenery" data-ref="scenery" data-action="scenery" aria-expanded="true" aria-controls="order-card tray-wrap">⌄ 收起订单</button>' +
+        '<section id="order-card" class="fsi-order-card liquid-glass" aria-label="客人订单">' +
           '<div class="fsi-guest-tabs" data-ref="guestTabs"></div>' +
           '<div class="fsi-guest-head">' +
             '<span class="fsi-guest-emoji" data-ref="guestEmoji">🦝</span>' +
@@ -137,7 +138,7 @@
           '</div>' +
         '</section>' +
 
-        '<div class="fsi-tray-wrap">' +
+        '<div id="tray-wrap" class="fsi-tray-wrap">' +
           '<section class="fsi-tray-panel liquid-glass" aria-label="托盘">' +
             '<div class="fsi-tray-top">' +
               '<span class="fsi-tray-title">🧺 我的托盘 <small>My Tray</small></span>' +
@@ -211,6 +212,12 @@
     if (!btn) return;
     var action = btn.getAttribute('data-action');
     switch (action) {
+      case 'scenery':
+        var hidden = refs.scenery.getAttribute('aria-expanded') !== 'false';
+        refs.scenery.setAttribute('aria-expanded', String(!hidden));
+        refs.scenery.textContent = hidden ? '⌃ 展开订单' : '⌄ 收起订单';
+        call('onScenery', [hidden]);
+        break;
       case 'listen':
         call('onListen');
         break;

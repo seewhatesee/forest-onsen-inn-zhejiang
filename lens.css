@@ -74,3 +74,17 @@
   .fsi-hud .fsi-voice {width:84px!important;right:calc(50% - 50vw + 6px)!important;top:82px!important;transform:none}
 }
 .fsi-hud {overflow:visible}
+
+/* Retain the same button and keyboard focus while the service dock is folded. */
+.fsi-ui .fsi-scenery {
+  position:absolute;right:0;bottom:calc(100% + 5px);pointer-events:auto;
+  min-height:36px;padding:5px 14px;border-radius:22px;border:1px solid #fff;
+  background:#fffdf2ed;color:#244e47;font-size:14px;font-weight:700;
+  box-shadow:0 3px 12px #203e3926;
+}
+.fsi-scenery[aria-expanded="false"] ~ .fsi-order-card,
+.fsi-scenery[aria-expanded="false"] ~ .fsi-tray-wrap {display:none}
+.fsi-ui .fsi-scenery[aria-expanded="false"] {bottom:0;background:#28574fee;color:#fffdf2}
+@media (min-width:1151px) and (min-height:741px) {
+  .fsi-ui .fsi-scenery {bottom:0}
+}
