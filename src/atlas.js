@@ -35,7 +35,8 @@
             const n=new T.Triangle(a[3],b[3],c[3]).getNormal(new T.Vector3());
             const tint=colors?new T.Color().fromBufferAttribute(colors,j):m.material.color.clone();
             const pigment=tint.multiplyScalar(.75+.31*n.y-.23*n.x+.16*n.z).getStyle();
-            faces.push([a,b,c,pigment,a[2]+b[2]+c[2]]);
+            const layer=m.geometry.type==="ExtrudeGeometry"?4:m.geometry.type==="ShapeGeometry"?2:0;
+            faces.push([a,b,c,pigment,layer+a[2]+b[2]+c[2]]);
           }
         });
         ctx.clearRect(0,0,2*w,2*h);ctx.lineWidth=.72;
