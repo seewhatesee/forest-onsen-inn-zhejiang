@@ -2,10 +2,13 @@
   'use strict';
   // Camera presets share the live court, lighting, picking camera and guest anchors.
   FSI.lens = function(renderer,scene,camera,court,home){
-    const V=T.Vector3, homeEye=camera.position.clone(), aim=home.clone();
+    const V=T.Vector3, aim=home.clone();
+    // Aim through the optical centre of the whole diorama, including the walnut foot.
+    const overview=home.clone().add(new V(-.64,-1.65,.55));
+    const homeEye=camera.position.clone().sub(home).setLength(36).add(overview);
     const local=(x,y,z)=>court.localToWorld(new V(x,y,z));
     const frames=[
-      [homeEye,home,34],
+      [homeEye,overview,22.35],
       [local(1.38,4.25,10.7),local(0,.78,.83),31],
       [local(7.05,3.85,5.45),local(4.7,.66,-1.5),29]
     ];
@@ -46,22 +49,35 @@
       pass.add(new T.Mesh(new T.PlaneGeometry(2,2),shader));
     }
     let depth=renderer.capabilities.isWebGL2;
-    function render(dt){
-      const frame=frames[mode], k=reduced?1:1-Math.exp(-dt*7);
-      const fov=mode===0?Math.max(frame[2],2*Math.atan(9.6/(camera.aspect*homeEye.distanceTo(home)))*180/Math.PI):Math.max(frame[2],2*Math.atan((mode===1?3.65:3.13)/(camera.aspect*frame[0].distanceTo(frame[1])))*180/Math.PI);
+    // Half-height at the focus plane. Interpolating this instead of the field
+    // angle avoids a zoom-out in the middle of the dolly to the counter.
+    function halfHeight(frame){
+      const height=Math.tan(frame[2]*Math.PI/360)*frame[0].distanceTo(frame[1]);
+      return Math.max(height,[11.45,3.65,3.13][mode]/camera.aspect);
+    }
+    let extent=halfHeight(frames[0]),aspect=camera.aspect;
+    function compose(k){
+      const frame=frames[mode];
       camera.position.lerp(frame[0],k);aim.lerp(frame[1],k);
-      camera.fov+=(fov-camera.fov)*k;
+      extent+=(halfHeight(frame)-extent)*k;
+      camera.fov=2*Math.atan(extent/camera.position.distanceTo(aim))*180/Math.PI;
       camera.lookAt(aim);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-      if(!depth || (mode===0 && camera.aspect<1)){renderer.render(scene,camera);return;}
+    }
+    compose(1);
+    function render(dt){
+      compose(reduced||aspect!==camera.aspect?1:1-Math.exp(-dt*7));
+      aspect=camera.aspect;
+      // Use the antialiased canvas directly for the wide view. No scaled blur pass.
+      if(!depth || mode===0){renderer.render(scene,camera);return;}
       try {
         if(!target)prepare();
         renderer.getDrawingBufferSize(size);
         const ratio=Math.min(1,1600/Math.max(size.x,size.y));
         target.setSize(Math.max(1,Math.round(size.x*ratio)),Math.max(1,Math.round(size.y*ratio)));
-        const aperture=mode===0 ? .004 : mode===1 ? .008:.009;
+        const aperture=mode===1 ? .008 : .009;
         shader.uniforms.radius.value.set(aperture/camera.aspect,aperture);
         shader.uniforms.focus.value=camera.position.distanceTo(aim);
-        shader.uniforms.width.value=mode===0?7.6:mode===1?1.9:1.68;
+        shader.uniforms.width.value=mode===1?1.9:1.68;
         renderer.setRenderTarget(target);renderer.render(scene,camera);
         renderer.setRenderTarget(null);renderer.render(pass,screen);
       }catch(e){
