@@ -153,11 +153,11 @@
       }
       resize();
     };
-    if(preview)entry.onclick();
+
     $('angle').oninput=resize;window.addEventListener('resize',resize);
     dialog.onclose=()=>pause(false);
     $('leave-map').onclick=()=>dialog.close();
-    $('arrive').onclick=()=>{
+    function travel(){
       if(chosen!==active){
         world.visit(chosen);
         active=chosen;
@@ -165,7 +165,14 @@
         entry.textContent='浙地四时 · '+places[active][0];
         world.lens.select(0);
       }
-      dialog.close();
-    };
+    }
+    $('arrive').onclick=()=>{travel();dialog.close()};
+    const stop=new URLSearchParams(window.location && window.location.search || '').get('stop');
+    const start=['wuyi','kaihua','fenghua','zhoushan','linan','hangzhou'].indexOf(stop);
+    if(preview)entry.onclick();
+    if(start>0){
+      select(start);
+      if(!preview)travel();
+    }
   };
 })(window.FSI,THREE);

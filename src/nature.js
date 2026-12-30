@@ -49,14 +49,14 @@
       [-2.2,5.65],[1.42,5.16],[1.76,5.41],[4.68,3.46],[6.8,1.1],[7.24,.62],
       [7.35,-2.1],[6.81,-3.36],[5.67,-4.08],[4.1,-4.21],[3.1,-3.72],[2.08,-2.24],[1.82,-1.86]];
     const moss=new T.MeshStandardMaterial({map:tex(4),alphaTest:.29,roughness:1});
-    const turf=new T.MeshStandardMaterial({map:tex(9),alphaTest:.38,side:T.DoubleSide,color:0x79964b});
+    const turf=new T.MeshBasicMaterial({map:tex(9),transparent:true,depthWrite:false,opacity:.34,color:0x304927});
     const flat=new T.PlaneGeometry(1,1),patch=new T.Mesh(new T.SphereGeometry(1,16,8),moss);
     sites.forEach(([x,z],k)=>{
       const size=.56+random()*.41;
       const cushion=patch.clone();cushion.position.set(x,.027,z);cushion.scale.set(.58*size,.115*size,.47*size);
       cushion.rotation.y=k;cushion.receiveShadow=true;group.add(cushion);
       if(k%3===0){
-        const bush=mesh(group,flat,turf,x,.17,z);bush.scale.set(.72,.42,1);bush.rotation.set(-.55,.55,.1);
+        const shade=mesh(group,flat,turf,x,.026,z);shade.scale.set(1.35,.96,1);shade.rotation.set(-pi/2,0,k);
       }
       for(let j=0;j<7;j++){
         const a=2.4*j+k,L=size*(.38+random()*.34),H=.25+random()*.32;

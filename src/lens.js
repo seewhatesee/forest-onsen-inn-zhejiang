@@ -53,6 +53,7 @@
     // angle avoids a zoom-out in the middle of the dolly to the counter.
     function halfHeight(frame){
       const height=Math.tan(frame[2]*Math.PI/360)*frame[0].distanceTo(frame[1]);
+      if(mode===0 && court.userData.harbor)return Math.max(height*1.22,14.2/camera.aspect);
       return Math.max(height,[11.45,3.65,3.13][mode]/camera.aspect);
     }
     let extent=halfHeight(frames[0]),aspect=camera.aspect;

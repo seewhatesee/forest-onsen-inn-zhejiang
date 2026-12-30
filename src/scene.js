@@ -1122,7 +1122,7 @@
       makeGrassTuft(grassSpots[gi][0], grassSpots[gi][1], 0.85 + rng() * 0.6);
     }
     flushFences();
-    flushVegetation();
+    if (!FSI.plantGarden) flushVegetation();
 
     // ---------- 露天温泉 ----------
     var onsenCfg = L.onsen || { x: 4.7, z: -1.5, radius: 2.1 };
@@ -2320,7 +2320,7 @@
         }
       }
 
-      if (seasons) seasons.update(t);
+      if (seasons) seasons.update(t,current.sunIntensity,sunPathBase);
       if (animateGarden) animateGarden(t,bathers,sunPathBase,current.sunIntensity);
       if (lens) lens.render(step); else renderer.render(scene, camera);
     }
