@@ -163,7 +163,7 @@
           return [x+w*cos(a),.087,z+d*sin(a),r,.09+rand()*.084,r*.8,lake?0xdce6e4:0x827451];
         });
         if(lake){
-          const skiff=new T.Group();parent.add(skiff);skiff.position.set(-4.29,.14,6.88);
+          const skiff=new T.Group();skiff.name="Lake_Boat";parent.add(skiff);skiff.position.set(-4.29,.14,6.88);
           oval(skiff,0x743e22,0,0,0,.59,.112,.18);
           box(skiff,0xb88548,0,.185,0,.43,.26,.29);
           oval(skiff,0x415058,0,.32,0,.34,.075,.24);
@@ -192,7 +192,7 @@
       if(id===2){
         g.position.set(-7.56,0,.76);g.scale.set(.78,1,.89);g.rotation.y=1.02;
 
-        pond(g,0,.64,2.05,1.04);
+        pond(g,0,.64,2.05,1.04);g.children[0].name='Plunge_Pool';
         // Jointed cliff faces. One faceted mesh for each column and its moss cap.
         for(let i=0;i<9;i++){
           const x=(i-4)*.49,h=Math.abs(i-4)<2?3.86:2.62+rand()*1.83;
@@ -209,14 +209,14 @@
           }
           const geo=new T.BufferGeometry();
           geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('color',new T.Float32BufferAttribute(pigment,3));geo.setIndex(indices);geo.computeVertexNormals();
-          solid(g,geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}),0,0,0,1,1,1);
+          solid(g,geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}),0,0,0,1,1,1).name='Cliff';
         }
         for(let i=0;i<10;i++){
           const x=(i-4.5)*.097;
           const path=new T.CatmullRomCurve3([new T.Vector3(x,3.86,-.39),new T.Vector3(x,3.55,.56),
             new T.Vector3(x,2.13,.71),new T.Vector3(x*1.42,.18,.92)]);
           const stream=solid(g,new T.TubeGeometry(path,16,.065,6,false),new T.MeshPhongMaterial({color:i%3?0xc1f2f5:0x7cdadf,transparent:true,opacity:.79}),0,0,0,1,1,1);
-          stream.castShadow=false;
+          stream.name='Falls';stream.castShadow=false;
           movements.push(t=>stream.material.opacity=.65+.23*sin(5*t+i));
         }
         const droplets=batch(g,ball,62,()=>[(rand()-.5)*1.14,0,.69,.017,.114,.021,0xe6ffff]);
@@ -335,19 +335,22 @@
       const feature=(zh,en,stamp)=>({type:'landmark',zh,en,stamp});
       // Background ridges should never borrow the active landmark's name.
       const backdrop=hit&&hit.object.name.startsWith('Ridge_');
-      const limit=hit&&!backdrop?hit.distance:Infinity;
+      const house=island.getObjectByName('M01_Wuyi');
+      const wall=house&&ray.intersectObject(house,true)[0];
+      const limit=Math.min(wall?wall.distance:Infinity,hit&&!backdrop?hit.distance:Infinity);
       const trees=grove.userData.trees||[];
-      const treeLabel=t=>feature(t.label[0]+'·'+F.CONFIG.shop.locality,t.label[1]);
+      const treeLabel=t=>feature(t.label[0]+'·'+['武义','开化','奉化','舟山','临安','杭州'][index],t.label[1]);
       if(trees.length){
         const leaf=ray.intersectObjects(grove.children,false)[0];
         if(leaf&&leaf.distance<limit){
           const k=grove.children.indexOf(leaf.object);
-          const t=trees.find(t=>leaf.faceIndex>=t.start[k]&&leaf.faceIndex<t.end[k]);
+          const owns=t=>leaf.faceIndex>=t.start[k]&&leaf.faceIndex<t.end[k];
+          const t=trees.find(owns)||(grove.userData.plants||[]).find(owns);
           if(t)return treeLabel(t);
         }
         // Small gaps between leaves still belong to the canopy on touch screens.
-        if(!leaf&&(!hit||backdrop)){
-          let best=null,near=Infinity;
+        if(!leaf){
+          let best=null,near=limit;
           for(const t of trees){
             const pt=ray.ray.intersectSphere(t.crown.clone().applyMatrix4(grove.matrixWorld),new T.Vector3());
             if(pt&&ray.ray.origin.distanceTo(pt)<near){near=ray.ray.origin.distanceTo(pt);best=t;}
@@ -355,20 +358,30 @@
           if(best)return treeLabel(best);
         }
       }
-      if(!hit||backdrop)return null;
+      if(!hit||backdrop||hit.distance>limit)return null;
       if(index===0){
         if(under('Shuxi_Covered_Bridge'))return feature('熟溪廊桥·武义','Shuxi Bridge · 檐下木构取意延福寺','wuyi_shuxi');
         return feature('山溪·武义','Mountain brook');
       }
       if(index===1)return feature('台回山油菜花梯田·开化','Taihui Mountain · Kaihua');
-      if(index===2)return under('Fenghua_Rill')?feature('山涧·奉化','Mountain stream'):feature('千丈岩瀑布·奉化','Qianzhangyan Falls · Fenghua');
+      if(index===2){
+        if(under('Fenghua_Rill'))return feature('山涧·奉化','Mountain stream');
+        if(under('Cliff'))return feature('千丈岩峭壁·奉化','Qianzhangyan Cliff');
+        if(under('Plunge_Pool'))return feature('瀑下清潭·奉化','Plunge pool');
+        return under('Falls')?feature('千丈岩瀑布·奉化','Qianzhangyan Falls · Fenghua'):null;
+      }
       if(index===3&&under('East_China_Sea')){
         const p=stop.worldToLocal(hit.point.clone());
         if(Math.pow(Math.abs(p.x)/9.35,3.6)+Math.pow(Math.abs(p.z)/8.52,3.6)<1)return null;
         return feature('东海·舟山','East China Sea');
       }
-      if(index===3)return feature(under('FishingBoat')?'沈家门渔船·舟山':'沈家门渔港·舟山','Shenjiamen · Zhoushan');
+      if(index===3){
+        if(under('FishingBoat'))return feature('沈家门渔船·舟山','Fishing boat');
+        if(under('Shenjiamen_Pier'))return feature('沈家门渔港·舟山','Shenjiamen Harbour');
+        return feature('海岛礁岸·舟山','Rocky coast');
+      }
       if(index===4)return under('Zhinan_Pond')?feature('指南村山塘·临安','Zhinan Village · Lin’an'):null;
+      if(under('Lake_Boat'))return feature('西湖小舟·杭州','West Lake boat');
       return under('Landmark_5')?feature('断桥残雪·杭州','Broken Bridge · Hangzhou'):feature('西湖·杭州','West Lake · Hangzhou');
     }
     return {visit,apply,identify,update(t,light,dusk){places[index].movements.forEach(move=>move(reduced?0:t,light,dusk))}};

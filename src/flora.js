@@ -96,7 +96,7 @@
         maple:['金秋枫叶','枫叶 · Golden maple leaves'],
         plum:['雪中梅花','梅花 · Plum blossom'],
         pine:[winter?'松枝覆雪':'海岸青松','松树 · Pine'],
-        blossom:['春日花开','Spring blossoms'],green:['山林绿荫','Woodland canopy']
+        blossom:['粉花满枝','Spring blossoms'],green:['山林绿荫','Woodland canopy']
       };
       trees.push({label:labels[key],start,end:[wood.i.length/3,green.i.length/3],
         crown:new T.Sphere(new V(x,size*2.44,z),1.12*size)});
@@ -104,6 +104,13 @@
     tree(id===2?-5.51:-7.52,id===2?-1.34:autumn?2.54:.34,autumn?1.27:id===2?.64:1.04,winter?'plum':coast?'pine':'broad');
     tree(autumn?7.44:1.75,autumn?-.88:-4.95,.94,autumn?'cassia':winter||coast?'pine':'broad');
     if(winter||autumn)tree(autumn?1.75:6.19,-4.95,.86,winter?'plum':'maple');
+    // The remaining plants share the same geometry buffers as the trees.
+    const bedsByFace=group.userData.plants=[];
+    let start=trees[trees.length-1].end;
+    function mark(zh,en){
+      const end=[wood.i.length/3,green.i.length/3];
+      bedsByFace.push({label:[zh,en],start,end});start=end;
+    }
     // Bamboo with individual nodes, branch whorls and narrow, pendulous leaves.
     for(let i=0;i<7;i++){
       let a=new V(-2.04+i*.37,0,-6.72+rnd()*.76),s=rnd()*6.28,step=.36+rnd()*.19;
@@ -117,6 +124,7 @@
         }a=b;
       }
     }
+    mark('竹林','Bamboo grove');
     const beds=[[-7.2,2.4],[-6.3,3.93],[-4.7,4.12],[-2.55,5.24],[-1.85,6.28],[1.66,5.74],
       [3.28,5.36],[5.76,3.44],[6.67,2.06],[7.46,.73],[7.31,-2.11],[-3.31,-1.63]];
     for(const [x,z] of beds){
@@ -127,6 +135,7 @@
           const t=rnd()*pi*2;
           blade(p,t,.1+rnd()*.36,.018+rnd()*.032,.09+rnd()*.3,winter&&k%3===0?0xe2f1fa:choose([0x527b38,0x90ac47,0x7a9844]),.32);
         }
+        mark(winter?'雪中青草':'庭院青草','Garden grass');
         if(winter||j%2)continue;
         const head=shoot(p,j,.38+rnd()*.24,.107);limb(p,head,.013,.008,0x709038);
         if(id===2||id===0){
@@ -136,6 +145,8 @@
             bloom(clusterPoint(head,b,d),.066,color,4);
           }
         }else bloom(head,.103,autumn?0xffb737:spring?0xffdb32:0xfff3d8,spring?4:6);
+        if(id===2||id===0)mark('绣球花','Hydrangeas');
+        else mark('庭院小花','Garden flowers');
       }
     }
     function clusterPoint(head,b,d){return shoot(head,b*2.4,.14*Math.sqrt(1-d*d),d*.157)}
@@ -147,6 +158,7 @@
         bloom(q,.165,choose([0xffe000,0xffed40,0xffc400]),4);
       }
     }
+    if(spring)mark('油菜花','Rapeseed blossoms');
     // A curved stem supports two overlapping ray whorls and a spiralled seed head.
     const landings=[];
     function sunflower(x,z,h,azimuth,lift){
@@ -209,6 +221,7 @@
         point.y+=.078;landings.push({point,axis:new V(0,1,0),side:new V(1,0,0)});
       }
     }
+    mark('庭院小花','Garden flowers');
     island.userData.landings=landings;
     for(const [g,name] of [[wood,'Branchwork'],[green,'Leaves_and_flowers']]){
       const geo=new T.BufferGeometry();
