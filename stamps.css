@@ -8,9 +8,28 @@
 .stamp-answers{width:100%;margin-top:auto}
 .stamp-answers button{font-size:13px;background:#e2f3e8}
 .stamp-answers button:disabled{opacity:.5}
-.fsi-sticker-book .fsi-sticker-grid{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:0;padding:3px}
+/* Only the list may shrink in a short viewport. Each row fits its tallest card. */
+.fsi-sticker-book .fsi-sticker-grid{
+  flex:0 1 auto;
+  min-height:0;
+  grid-auto-rows:max-content;
+  align-content:start;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  padding:3px 3px 12px;
+}
+.fsi-sticker-grid .fsi-sticker-card{
+  min-width:0;
+  min-height:max-content;
+  overflow-wrap:anywhere;
+}
+.fsi-sticker-card > *{flex-shrink:0;max-width:100%}
+.fsi-sticker-card .fsi-sticker-desc{line-height:1.5}
+.stamp-art svg{height:auto;aspect-ratio:1}
+
 .fsi-sticker-grid.stamp-page{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stamp-page .fsi-sticker-card{position:relative;padding:10px;background:#ffffffbd;gap:4px}
+.stamp-page .fsi-sticker-card{position:relative;padding:10px 10px 14px;background:#ffffffbd;gap:4px}
 .stamp-page .fsi-sticker-card.is-unlocked{background:#fffaf0;border:1px solid #d6b679;box-shadow:0 2px 4px #88541914}
 .stamp-page .is-unlocked:after{content:'✓';position:absolute;right:10px;top:9px;background:#296b5e;color:white;border-radius:50%;width:21px;line-height:21px}
 .stamp-art svg{display:block;width:clamp(58px,10vh,92px);filter:drop-shadow(0 3px 3px #472d192c)}
@@ -26,7 +45,7 @@
 .fsi-sticker-head .fsi-btn,.fsi-sticker-progress{padding:6px;font-size:13px;min-height:32px}
 .stamp-tabs{gap:2px;margin:6px 0;font-size:12px}
 .stamp-tabs button{padding:5px 0;border-radius:9px}
-.stamp-page .fsi-sticker-card{padding:8px 4px}
+.stamp-page .fsi-sticker-card{padding:8px 5px 11px}
 .stamp-page .fsi-sticker-card .fsi-sticker-zh{font-size:14px}
 .stamp-answers{flex-direction:column;gap:3px}
 }
