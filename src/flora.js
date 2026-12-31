@@ -48,7 +48,10 @@
     const foliage=[[0x386946,0x538340,0x739c48,0xa1b957],[0x83ae43,0xb1cd5c,0x67903d],[0x245639,0x377b4a,0x509959,0x95b756],
       [0x26594c,0x34705a,0x6a9a71],[0xb62d14,0xec6821,0xd64418,0xff9e26],[0x476953,0x70886d,0x41644e]][id];
     const bark=winter?0x534441:0x79472c;
+    // Keep the two merged draw calls. Triangle ranges preserve each tree's identity.
+    const trees=group.userData.trees=[];
     function tree(x,z,size,kind){
+      const start=[wood.i.length/3,green.i.length/3];
       let p=new V(x,-.075,z),nodes=[p],bend=rnd()*pi*2;
       for(let j=0;j<6;j++){
         const q=shoot(p,bend+j*.88,.48*size,(.1+rnd()*.14)*size);
@@ -86,6 +89,17 @@
           }
         }
       }
+      const key=kind==='broad'?(autumn?'red':spring?'blossom':'green'):kind;
+      const labels={
+        cassia:['金桂飘香','桂花 · Sweet osmanthus'],
+        red:['红枫似火','枫叶 · Red maple leaves'],
+        maple:['金秋枫叶','枫叶 · Golden maple leaves'],
+        plum:['雪中梅花','梅花 · Plum blossom'],
+        pine:[winter?'松枝覆雪':'海岸青松','松树 · Pine'],
+        blossom:['春日花开','Spring blossoms'],green:['山林绿荫','Woodland canopy']
+      };
+      trees.push({label:labels[key],start,end:[wood.i.length/3,green.i.length/3],
+        crown:new T.Sphere(new V(x,size*2.44,z),1.12*size)});
     }
     tree(id===2?-5.51:-7.52,id===2?-1.34:autumn?2.54:.34,autumn?1.27:id===2?.64:1.04,winter?'plum':coast?'pine':'broad');
     tree(autumn?7.44:1.75,autumn?-.88:-4.95,.94,autumn?'cassia':winter||coast?'pine':'broad');

@@ -331,9 +331,31 @@
       // Only cast against this stop. Snow and drifting leaves are not landmarks.
       const hit=ray.intersectObjects(stop.children.filter(x=>x.visible),true).find(h=>
         !h.object.isInstancedMesh || h.object.parent.name==='Shuxi_Covered_Bridge');
-      if(!hit)return null;
       const under=name=>{for(let o=hit.object;o;o=o.parent)if(o.name===name)return true;return false};
       const feature=(zh,en,stamp)=>({type:'landmark',zh,en,stamp});
+      // Background ridges should never borrow the active landmark's name.
+      const backdrop=hit&&hit.object.name.startsWith('Ridge_');
+      const limit=hit&&!backdrop?hit.distance:Infinity;
+      const trees=grove.userData.trees||[];
+      const treeLabel=t=>feature(t.label[0]+'·'+F.CONFIG.shop.locality,t.label[1]);
+      if(trees.length){
+        const leaf=ray.intersectObjects(grove.children,false)[0];
+        if(leaf&&leaf.distance<limit){
+          const k=grove.children.indexOf(leaf.object);
+          const t=trees.find(t=>leaf.faceIndex>=t.start[k]&&leaf.faceIndex<t.end[k]);
+          if(t)return treeLabel(t);
+        }
+        // Small gaps between leaves still belong to the canopy on touch screens.
+        if(!leaf&&(!hit||backdrop)){
+          let best=null,near=Infinity;
+          for(const t of trees){
+            const pt=ray.ray.intersectSphere(t.crown.clone().applyMatrix4(grove.matrixWorld),new T.Vector3());
+            if(pt&&ray.ray.origin.distanceTo(pt)<near){near=ray.ray.origin.distanceTo(pt);best=t;}
+          }
+          if(best)return treeLabel(best);
+        }
+      }
+      if(!hit||backdrop)return null;
       if(index===0){
         if(under('Shuxi_Covered_Bridge'))return feature('熟溪廊桥·武义','Shuxi Bridge · 檐下木构取意延福寺','wuyi_shuxi');
         return feature('山溪·武义','Mountain brook');
@@ -345,9 +367,8 @@
         if(Math.pow(Math.abs(p.x)/9.35,3.6)+Math.pow(Math.abs(p.z)/8.52,3.6)<1)return null;
         return feature('东海·舟山','East China Sea');
       }
-      if(index===3)return 
-        feature(under('FishingBoat')?'沈家门渔船·舟山':'沈家门渔港·舟山','Shenjiamen · Zhoushan');
-      if(index===4)return feature('指南村山塘·临安','Zhinan Village · Lin’an');
+      if(index===3)return feature(under('FishingBoat')?'沈家门渔船·舟山':'沈家门渔港·舟山','Shenjiamen · Zhoushan');
+      if(index===4)return under('Zhinan_Pond')?feature('指南村山塘·临安','Zhinan Village · Lin’an'):null;
       return under('Landmark_5')?feature('断桥残雪·杭州','Broken Bridge · Hangzhou'):feature('西湖·杭州','West Lake · Hangzhou');
     }
     return {visit,apply,identify,update(t,light,dusk){places[index].movements.forEach(move=>move(reduced?0:t,light,dusk))}};
