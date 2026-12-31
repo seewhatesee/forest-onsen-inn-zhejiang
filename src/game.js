@@ -207,22 +207,11 @@
   var sheetItemMode = 'objects';
 
   /* ---------- 物品与订单生成 ---------- */
-  function allItems() {
-    var list = (CFG.items || []).slice();
-    if (CFG.enableExtensionItems === true && Array.isArray(CFG.extensionItems)) {
-      list = list.concat(CFG.extensionItems);
-    }
-    return list;
-  }
   function itemById(id) {
-    var list = allItems(), i;
-    for (i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-    return null;
+    return unlockedItems().find(d=>d.id===id)||null;
   }
   function unlockedItems() {
-    return allItems().filter(function (it) {
-      return num(it.unlockDay, 1) <= state.day;
-    });
+    return FSI.menuAt(currentStop,state.day);
   }
   function itemsByCategory() {
     var by = {}, list = unlockedItems(), i, cat, maxPer = 4;
@@ -270,7 +259,7 @@
 
   function mandarinItem(item) {
     var units = {taro:'一盘', wonton:'一碗', towel:'一条', sponge:'一块', bathbucket:'一个'};
-    return (units[item.id] || (item.category === 'drink' ? '一杯' : '一个')) + item.zh;
+    return (item.unit || units[item.id] || (item.category === 'drink' ? '一杯' : '一个')) + item.zh;
   }
   function mandarinOrder(items) {
     var parts = items.map(mandarinItem);
@@ -314,41 +303,7 @@
   }
 
   function generateOrder() {
-    var by = itemsByCategory();
-    var cats = (CFG.categories || []).filter(function (c) { return by[c.id] && by[c.id].length > 0; });
-    var target = clamp(orderSize(), 1, cats.length);
-    var chosenCats = shuffle(cats).slice(0, target);
-    var newOnes = unlockedItems().filter(function (it) { return num(it.unlockDay, 1) === state.day; });
-    var chosen = [], used = {}, i;
-
-    // 逐步引入新词：新一天优先带出 1~2 件当日新词
-    if (newOnes.length && Math.random() < 0.65) {
-      var fresh = shuffle(newOnes).slice(0, Math.min(2, target));
-      for (i = 0; i < fresh.length; i++) {
-        var fc = fresh[i].category;
-        var match = null, ci;
-        for (ci = 0; ci < chosenCats.length; ci++) {
-          if (chosenCats[ci].id === fc && !used[fc]) { match = chosenCats[ci]; break; }
-        }
-        if (match) {
-          chosen.push(fresh[i]);
-          used[fc] = true;
-        }
-      }
-    }
-    for (i = 0; i < chosenCats.length && chosen.length < target; i++) {
-      var c = chosenCats[i].id;
-      if (used[c]) continue;
-      var pool = by[c];
-      // 熟练度匹配：偶尔优先练得较少的词，温和复现已学词
-      var sorted = pool.slice().sort(function (a, b) {
-        return num(state.stats.words[a.id], 0) - num(state.stats.words[b.id], 0);
-      });
-      var item = Math.random() < 0.55 && sorted.length > 1 ? pick(sorted.slice(0, Math.ceil(sorted.length / 2))) : pick(pool);
-      chosen.push(item);
-      used[c] = true;
-    }
-    return chosen;
+    return FSI.orderFrom(unlockedItems(),orderSize(),state.stats.words);
   }
 
   function speechRate() {
@@ -737,7 +692,7 @@
     var existing = tray.indexOf(item.id);
     if (existing !== -1) {
       tray[existing] = null;
-      safeCall(UI, 'showToast', ['Back on the shelf / 放回货架啦', { tone: 'gentle', icon: ITEM_ICONS[item.id] || '🌿' }]);
+      safeCall(UI, 'showToast', ['Back on the shelf / 放回货架啦', { tone: 'gentle', icon: item.icon || ITEM_ICONS[item.id] || '🌿' }]);
       syncTray();
       return;
     }
@@ -793,7 +748,7 @@
     safeCall(audio, 'sfx', ['hint']);
     var payload = {
       id: it.id, en: it.en, zh: it.zh, category: it.category,
-      icon: ITEM_ICONS[it.id] || CATEGORY_ICONS[it.category] || '🌿',
+      icon: it.icon || ITEM_ICONS[it.id] || CATEGORY_ICONS[it.category] || '🌿',
       text: it.en + ' · ' + it.zh,
       slot: hintSlot,
       duration: 5000
@@ -893,9 +848,23 @@
   }
 
   /* ---------- 贴纸判定 ---------- */
-  var currentStop;
+  var currentStop=0;
   function collectVisit(index){
-    currentStop=index;
+    if(index!==currentStop){
+      currentStop=index;
+      stopAllSpeech();
+      clearPendingRemoval();
+      clearTimeout(hintTimer);pauseReasons.hint=false;hintSlot=-1;
+      for(let i=0;i<SEAT_COUNT;i++){
+        seats[i]=null;
+        safeCall(world,'removeGuest',[i]);
+      }
+      activeIndex=0;tray=[];trayIds=[];state.wrongAttempts=[0,0];
+      safeCall(world,'setTrayItems',[[]]);
+      updateShelf();
+      fillSeats();
+      refreshUI(true);
+    }
     if(!restActive && FSI.landmarks && unlockSticker('visit_'+FSI.landmarks[index]))refreshUI(true);
   }
   FSI.collectSeason=function(index){
@@ -1037,7 +1006,7 @@
     promotionTimer = 12;
     fillSeats();
     safeCall(UI, 'showToast', [
-      'Good morning! 海岛新的一天开始啦 🌅',
+      {zh:CFG.shop.locality+' · 新的一天开始啦 🌅',en:'Good morning!'},
       { tone: 'gentle', icon: '🌅', day: state.day }
     ]);
     saveState();
@@ -1434,6 +1403,11 @@
   /* ---------- 启动 ---------- */
   function boot() {
     loadState();
+    // Resolve a direct link before the first order is spoken.
+    if(FSI.landmarks&&FSI.openAtlas){
+      const stop=new URLSearchParams(global.location&&global.location.search||'').get('stop');
+      currentStop=Math.max(0,FSI.landmarks.indexOf(stop));
+    }
     var container = global.document && (global.document.getElementById('app') || global.document.body);
     try {
       world = FSI.World && typeof FSI.World.create === 'function' ? FSI.World.create(container) : null;
@@ -1470,7 +1444,7 @@
       FSI.openAtlas(world,function(open){
         atlasOpen=open;
         if(open)stopAllSpeech();
-      },collectVisit);
+      },collectVisit,()=>state.day);
     }
     if (FSI.Birds) {
       try {

@@ -118,7 +118,7 @@
       { id: 'deer_friend',    zh: '小鹿好朋友', en: 'Deer Pal',       desc: '服务过小鹿', icon: '🦌' },
       { id: 'hedgehog_friend',zh: '刺猬好朋友', en: 'Hedgehog Pal',   desc: '服务过小刺猬', icon: '🦔' },
       { id: 'word_collector', zh: '词汇收藏家', en: 'Word Collector', desc: '累计听懂 8 个英文物品词', icon: '📖' },
-      { id: 'day_two',        zh: '海岛第二天', en: 'Day Two',        desc: '迎来第二天清晨', icon: '🌅' },
+      { id: 'day_two',        zh: '小店第二天', en: 'Day Two',        desc: '迎来第二天清晨', icon: '🌅' },
       { id: 'gentle_friend',  zh: '温柔的问候', en: 'Kind Greeting',  desc: '和庭院小动物打招呼 3 次', icon: '💌' }
     ]
   };

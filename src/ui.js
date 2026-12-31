@@ -62,7 +62,7 @@
 
   function iconForItem(item) {
     if (!item) return '✨';
-    return ITEM_ICONS[item.id] || CATEGORY_ICONS[item.category] || '✨';
+    return item.icon || ITEM_ICONS[item.id] || CATEGORY_ICONS[item.category] || '✨';
   }
 
   function call(name, args) {
@@ -90,7 +90,7 @@
         '<span class="fsi-hud-sep"></span>' +
         '<span class="fsi-hud-chip fsi-hud-coins">🪙 <b data-ref="coins">0</b></span>' +
         '<button type="button" class="fsi-btn fsi-btn-sticker" data-action="stickers">' +
-          '📖 贴纸册 <span data-ref="stickerCount">(0/33)</span>' +
+          '📖 贴纸册 <span data-ref="stickerCount">(0/—)</span>' +
         '</button>' +
         '<button type="button" class="fsi-btn fsi-btn-mute" data-action="mute" aria-pressed="false">' +
           '<span data-ref="muteIcon">🔊</span><span class="fsi-mute-label" data-ref="muteLabel">声音开</span>' +
@@ -160,7 +160,7 @@
           '<div class="fsi-sticker-head">' +
             '<div><h2>📖 贴纸册</h2><p>Sticker Book · 浙地四时</p></div>' +
             '<div class="fsi-sticker-head-right">' +
-              '<span class="fsi-sticker-progress" data-ref="stickerProgress">0/33</span>' +
+              '<span class="fsi-sticker-progress" data-ref="stickerProgress">0/—</span>' +
               '<button type="button" class="fsi-btn fsi-btn-close" data-action="close-stickers">← 返回游戏</button>' +
             '</div>' +
           '</div>' +

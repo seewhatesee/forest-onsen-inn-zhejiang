@@ -157,7 +157,7 @@
       });
     };
   }
-  F.openAtlas=function(world,pause,onVisit){
+  F.openAtlas=function(world,pause,onVisit,getDay){
     const $=id=>document.getElementById(id),dialog=$('journey'),stage=$('terrain'),entry=$('atlas-open');
     let active=0,chosen=0,draw;
     const preview=!world;
@@ -167,7 +167,8 @@
       pins.forEach((pin,j)=>pin.setAttribute('aria-pressed',String(i===j)));
       const [city,season,title,story]=places[i];
       $('destination').textContent=season+' · '+city+' · '+title;
-      $('description').textContent=story;
+      const tastes=F.menuAt?F.menuAt(i,getDay?getDay():1).filter(d=>d.city||d.season).map(d=>d.zh):[];
+      $('description').textContent=story+(tastes.length?' 今日特色 '+tastes.join('、')+'。':'');
       $('arrive').textContent=i===active?'返回小店':'前往'+city;
     }
     const pins=places.map(([city,season,,,,color],i)=>{

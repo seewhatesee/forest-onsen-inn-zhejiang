@@ -24,6 +24,11 @@
     const dish=F.CONFIG.items.find(item=>item.id===id);
     cards.push({id:'taste_'+id,art:id,section:'地方味道',zh,en:dish.en,note,desc:(dish.unlockDay>1?'第'+dish.unlockDay+'天起，':'')+'正确递送'+dish.zh});
   }
+  for(const d of F.CONFIG.items.filter(d=>d.note&&(d.city||d.season))){
+    const where=d.city||({春:'开化',夏:'奉化或舟山',秋:'临安',冬:'杭州'})[d.season];
+    cards.push({id:'taste_'+d.id,art:d.id,section:'地方味道',zh:d.zh+'·'+(d.city||d.season+'季'),
+      en:d.en,note:d.note,desc:'在'+where+'递送'+d.zh});
+  }
   const local=[
     ['yuyuan','俞源太极星象村','Yuyuan Village','俞源古村的布局常让人联想到什么？',['太极与星象','海潮与风帆'],0,'村边弯曲的溪流勾出太极图般的曲线。'],
     ['yanfu','延福寺','Yanfu Temple','延福寺大殿保留了哪种古建筑工艺？',['冰块砌筑','木构架'],1,'抬头看梁架，能读到元代木构的历史。'],
@@ -65,6 +70,30 @@
     wonton:plume+bowl+dumplings+dot(40,54,2,teal)+dot(63,52,2,teal)+dot(56,48,2,teal),
     wuyang:plume+line('M70 50Q97 51 72 65H62',snow,6)+bowl+'<ellipse cx="50" cy="51" rx="30" ry="9" fill="#9dbc50"/>'+path('M46 52Q20 49 31 31Q46 32 46 52M49 51Q56 32 72 33Q69 49 49 51',teal)
   };
+  const oval=(x,y,w,h,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+c+'"/>';
+  const plate=oval(50,62,35,14,teal)+oval(50,58,35,14,snow)+oval(50,58,29,10,'#cce3db');
+  const leaf=path('M49 34Q49 12 74 21Q72 33 49 34',teal);
+  const trio=c=>[[-16,0],[1,-12],[16,1]].map(([x,y])=>dot(50+x,51+y,13,c)+dot(46+x,46+y,3,'#ffffff88')).join('');
+  const layers=Array.from({length:4},(_,n)=>line('M26 '+(59-n*7)+'h48',n%2?'#ecac4c':'#9f5c29',7)).join('');
+  Object.assign(marks,{
+    longding:marks.wuyang+line('M39 52l10 5 14-5',snow),
+    longjing:marks.wuyang+line('M30 65q20 10 40 0',gold,4),
+    riverfish:plate+path('M13 30L38 45L13 61Z','#32647b')+oval(54,46,29,15,'#60959c')+dot(70,43,3,ink)+line('M44 37l-4 11m15-10-4 11',snow),
+    layercake:plate+layers,
+    peach:plate+dot(40,47,18,'#ff907d')+dot(59,47,18,'#ffae91')+leaf+line('M49 34Q44 40 48 53','#d66862'),
+    tarohead:plate+oval(45,46,24,18,'#855434')+oval(58,45,16,18,'#ebd5df')+dot(58,42,3,'#ac7d81'),
+    seafood:bowl+line('M33 48q10-15 20 0t19 0M29 55q10-15 20 0t19 0',snow,4)+line('M53 39a12 12 0 1 0-19 6','#ee6834',8),
+    hairtail:plate+[-1,0,1].map(i=>line('M'+(43+i*15)+' 34l-12 22','#859ba6',13)).join(''),
+    crab:plate+line('M20 35L35 50H65L80 35M20 57L50 45L80 57','#bf4124',5)+oval(50,48,21,14,'#e96028')+dot(20,33,8,'#ed6534')+dot(80,33,8,'#ed6534')+dot(43,39,3,ink)+dot(57,39,3,ink),
+    hickory:plate+trio('#a55629'),
+    shoots:plate+[-2,-1,0,1,2].map(i=>line('M'+(55+i*10)+' 30l-12 29',i%2?'#ba662c':gold,8)).join(''),
+    dingsheng:plate+path('M23 28H77L66 45L77 61H23L34 45Z','#e4808c')+dot(50,44,6,snow),
+    congbao:plate+line('M26 48L69 35M32 61L75 48',teal,7)+line('M33 46L63 37M39 59L69 50','#d18b31',13),
+    osmanthus:plate+path('M22 33H78V60H22Z','#fff5d9')+dot(35,44,4,gold)+dot(49,52,4,gold)+dot(64,41,4,gold),
+    qingtuan:plate+trio('#649750'),melonjuice:path('M29 31H71L65 78H35Z','#df5052')+line('M50 50L61 20H73',snow,5)+line('M30 30H70',teal,5),
+    chestnut:trio('#76361b')+path('M21 48L79 48L70 77H30Z','#e9ac59')+dot(50,61,7,snow),
+    tangyuan:plume+bowl+trio(snow)
+  });
   F.seal=function(def){
     const key=def.art,cold=key==='winter'||key==='hangzhou',view=def.section==='名胜'||def.section==='武义寻访';
     const back=cold?'#7e9db8':key==='autumn'||key==='linan'?'#ffdda3':def.section==='地方味道'?'#d0ac75':'#94d9ce';

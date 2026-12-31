@@ -577,6 +577,114 @@
     return g;
   };
 
+  // Regional servings share a small celadon service, with distinct silhouettes.
+  function china(){
+    const g=makePlate(.246,0xb4dbcb);
+    add(g,torusGeo(.237,.006,6,28),0x387e76,0,.049,0,Math.PI/2);
+    return g;
+  }
+  function morsel(g,c,x,y,z,w,h,d,turn=0){
+    return add(g,roundedBoxGeo(w,h,d,Math.min(.015,h*.28)),c,x,y,z,0,turn,0);
+  }
+  for(const id of ['longding','longjing'])ITEM_BUILDERS[id]=()=>{
+    const jade=id==='longjing',g=makePlate(.215,jade?0x698fac:0x90bba5);
+    const cup=makeBowl(.16,.205,jade?0xfff9e9:0x82c6b3,jade?0x2664a4:0xffdc85);
+    cup.position.y=.034;g.add(cup);
+    add(g,cylGeo(.139,.139,.01,24),0xb7cb55,0,.225,0);
+    for(let i=-1;i<=1;i++)ellip(g,0x528b30,jade?.018:.011,.006,.058,.048*i,.233,0,0,i*.55);
+    return g;
+  };
+  ITEM_BUILDERS.riverfish=()=>{
+    const g=china();
+    ellip(g,0x6a9998,.172,.075,.091,.026,.104,0);
+    for(const a of [-1,1])ellip(g,0x497177,.058,.019,.034,-.159,.09,a*.036,0,a*.59);
+    ellip(g,0x1d3331,.015,.015,.015,.14,.141,.05);
+    for(let i=-1;i<=1;i++)morsel(g,0x93b744,i*.05,.174,0,.013,.01,.102,.53);
+    return g;
+  };
+  ITEM_BUILDERS.layercake=()=>{
+    const g=china();
+    for(let j=0;j<7;j++)morsel(g,j%2?0xb16a23:0xf1be63,0,.038+j*.021,0,.254,.022,.225,.12);
+    for(let i=0;i<12;i++)ellip(g,0xffefb8,.007,.004,.013,(i%4-1.5)*.05,.177,(Math.floor(i/4)-1)*.06,0,i);
+    return g;
+  };
+  ITEM_BUILDERS.peach=()=>{
+    const g=china();
+    for(const s of [-1,1])ellip(g,s<0?0xffb293:0xf68e83,.114,.142,.131,.05*s,.168,0,0,0,s*.19);
+    ellip(g,0x639737,.097,.018,.043,.073,.321,.003,0,.12,.36);
+    return g;
+  };
+  ITEM_BUILDERS.tarohead=()=>{
+    const g=china();
+    add(g,cylGeo(.114,.081,.205,18),0x866044,0,.132,0);
+    for(let i=0;i<5;i++)add(g,torusGeo(.09+.006*i,.007,5,18),0xb88a60,0,.077+i*.036,0,Math.PI/2);
+    add(g,cylGeo(.108,.106,.01,20),0xf2e3db,0,.239,0);
+    for(let i=0;i<10;i++)ellip(g,0x9e738b,.007,.004,.009,Math.cos(i*2.4)*.009*i,.245,Math.sin(i*2.4)*.009*i);
+    return g;
+  };
+  ITEM_BUILDERS.seafood=()=>{
+    const g=ITEM_BUILDERS.noodles();
+    for(let i=0;i<6;i++)ellip(g,i%2?0xf17645:0xffae75,.032,.028,.026,.081*Math.cos(i*.59),.26+.053*Math.sin(i*.59),.06);
+    return g;
+  };
+  ITEM_BUILDERS.hairtail=()=>{
+    const g=china();
+    for(let i=-1;i<=1;i++){
+      morsel(g,0xe0c48f,i*.106,.073,0,.095,.086,.203,.09);
+      morsel(g,0x93aaba,i*.106,.12,0,.093,.014,.202,.09);
+      for(const z of [-.05,.01,.065])morsel(g,0xfff3d0,i*.106,.13,z,.077,.005,.008,.26);
+    }
+    return g;
+  };
+  ITEM_BUILDERS.crab=()=>{
+    const g=china();
+    for(const s of [-1,1]){
+      for(let i=0;i<4;i++)ellip(g,0xbc4921,.084,.013,.014,s*.131,.074,i*.042-.069,0,s*(1-i)*.21);
+      ellip(g,0xf2752d,.044,.041,.063,s*.127,.13,.099,0,s*.6);
+    }
+    ellip(g,0xe85923,.135,.067,.107,0,.117,0);
+    for(const s of [-1,1])ellip(g,0x45271a,.012,.012,.012,.054*s,.14,.092);
+    return g;
+  };
+  for(const id of ['qingtuan','hickory','chestnut','tangyuan'])ITEM_BUILDERS[id]=()=>{
+    const soup=id==='tangyuan',nuts=id==='hickory'||id==='chestnut';
+    const g=soup?makeBowl(.212,.161,0x49748b,0xf9db86):id==='chestnut'?makeBowl(.18,.14,0xc49455,0x7a492c):china();
+    if(soup)add(g,cylGeo(.18,.16,.01,24),0xf5c884,0,.15,0);
+    const r=nuts?.047:soup?.055:.084,n=nuts?7:3;
+    for(let i=0;i<n;i++){
+      const a=i*2*Math.PI/n,x=.106*Math.cos(a),z=.106*Math.sin(a);
+      const y=soup?.174:id==='chestnut'?.15:.028+r;
+      ellip(g,soup?0xfff9e9:id==='qingtuan'?0x719442:id==='hickory'?0x9a5523:0x703715,r,r,r,x,y,z);
+      if(nuts)ellip(g,0xe1b276,.005,.006,.032,x,y+r,z,0,a);
+    }
+    return g;
+  };
+  ITEM_BUILDERS.shoots=()=>{
+    const g=china();
+    for(let i=0;i<8;i++)morsel(g,i%2?0xd69b43:0xba7227,(i%4-1.5)*.064,i<4?.056:.107,0,.046,.051,.236,i<4?.1:-.32);
+    return g;
+  };
+  ITEM_BUILDERS.dingsheng=()=>{
+    const g=china();
+    for(const s of [-1,1])add(g,cylGeo(s>0?.19:.095,s>0?.095:.19,.104,4),s>0?0xffa1a2:0xe87d8c,0,.133+s*.052,0,0,.785);
+    ellip(g,0xac2635,.027,.004,.027,0,.24,0);return g;
+  };
+  ITEM_BUILDERS.congbao=()=>{
+    const g=china();
+    for(const s of [-1,1]){
+      morsel(g,0x76a84c,0,.063,s*.066,.385,.04,.087);
+      morsel(g,0xe4a849,0,.073,s*.066,.314,.093,.113);
+      for(let i=-1;i<=1;i++)morsel(g,0xaf6023,i*.058,.12,s*.066,.012,.006,.094,.25);
+    }return g;
+  };
+  ITEM_BUILDERS.osmanthus=()=>{
+    const g=china();
+    for(const s of [-1,1]){
+      morsel(g,0xfff2cd,.076*s,.097,0,.139,.14,.217);
+      for(let j=0;j<8;j++)ellip(g,0xffa00c,.012,.009,.012,.076*s+.042*Math.cos(j*4),.17,(j-3.5)*.023);
+    }return g;
+  };
+  ITEM_BUILDERS.melonjuice=ITEM_BUILDERS.watermelon;
   function buildItem(id) {
     var fn = ITEM_BUILDERS[id];
     var g = fn ? fn() : (function () {
@@ -1145,11 +1253,7 @@
   // ---------------------------------------------------------------------------
   // 接口挂载
   // ---------------------------------------------------------------------------
-  var ITEM_IDS = [
-    'taro', 'wonton', 'wuyang', 'sandwich', 'steamedbun', 'orangejuice', 'milk', 'soymilk', 'towel', 'bathbucket', 'sponge',
-    'pizza', 'noodles', 'rice', 'warmsoup', 'greentea', 'blacktea', 'lemonade', 'watermelon',
-    'riceball', 'dango', 'icedmatcha', 'bathbrush'
-  ];
+  var ITEM_IDS = Object.keys(ITEM_BUILDERS);
   var ANIMAL_IDS = ['tanuki', 'bunny', 'hedgehog', 'fox', 'deer', 'squirrel', 'duck', 'seagull'];
 
   FSI.Assets = {
