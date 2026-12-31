@@ -16,7 +16,7 @@
     const reduced=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls=document.getElementById && document.getElementById('wuyi-lens');
     const photo=document.getElementById && document.getElementById('landscape');
-    const lookouts=[[-5,.3,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83]];
+    const lookouts=[[-5,.91,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83]];
     // Button labels describe the next view. All details stay in the live game.
     const details=[null,[3.59,.93,-2.62],[4.06,.52,2.96],[-5.1,.39,-.78]];
     const names=['风物特写','竹筒出水','竹篱地灯','门前石阶'];
@@ -36,15 +36,23 @@
       pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]};
       pad.onpointermove=e=>{
         if(!drag||e.pointerId!==drag[4])return;
+        if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])>7)drag[5]=true;
         yaw=clamp(drag[2]-(e.clientX-drag[0])*.004,-.99,.86);
         pitch=clamp(drag[3]+(e.clientY-drag[1])*.003,.26,1.12);
+      };
+      pad.onpointerup=e=>{
+        if(drag&&drag[4]===e.pointerId&&!drag[5]&&FSI.inspectScenery)
+          FSI.inspectScenery(e.clientX,e.clientY);
+        drag=null;
       };
       pad.onlostpointercapture=()=>drag=null;
       pad.onwheel=e=>{e.preventDefault();magnify(zoom-.001*e.deltaY)};
       buttons[0].onclick=()=>magnify(zoom-.25);
       buttons[1].onclick=()=>magnify(zoom+.25);
       buttons[2].onclick=()=>{
-        detail=next;next=(next+1)%details.length;buttons[2].textContent=names[next];
+        detail=next;
+        if(detail===0&&FSI.collectSeason)FSI.collectSeason(court.userData.stop||0);
+        next=(next+1)%details.length;buttons[2].textContent=names[next];
         yaw=[0,.31,-.1,-.52][detail];pitch=[.39,.36,.36,.52][detail];magnify(1);
       };
       buttons[3].onclick=()=>{select(previous);controls.children[3].focus()};

@@ -298,30 +298,47 @@
       return;
     }
 
-    try {
-      var utter = new global.SpeechSynthesisUtterance(said);
-      var voice = opts.lang === 'zh-CN' ? mandarinVoice() : pickVoice();
-      if (voice) {
-        utter.voice = voice;
-        utter.lang = voice.lang || 'en-AU';
-      } else {
-        utter.lang = opts.lang || 'en-AU';
+    // Keep the written pinyin, but hand Chinese names to the Mandarin synthesizer.
+    const cfg=FSI.CONFIG||{},lang=opts.lang||'en-AU',parts=[];
+    let rest=said;
+    const names=(cfg.items||[]).concat(cfg.extensionItems||[]).filter(d=>d.culture==='CN');
+    while(lang!=='zh-CN' && rest){
+      let at=Infinity,item;
+      for(const d of names){
+        const n=rest.toLowerCase().indexOf(d.en.toLowerCase());
+        if(n>=0&&n<at){at=n;item=d;}
       }
-      utter.rate = rate;
-      utter.pitch = pitch;
-      utter.volume = 0.94;   // 略柔，避免朗读过于"冲"
-
-      utter.onend = finish;
-      utter.onerror = finish; // cancel / synthesis-unavailable 均正常推进
-
-      global.speechSynthesis.speak(utter);
-
-      // 兜底：部分浏览器不触发 onend，按文本长度估算安全超时
-      var estimated = Math.max(1500, said.length * 100 / rate) + 1800;
-      fallbackTimer = global.setTimeout(finish, estimated);
-    } catch (e) {
-      fallbackTimer = global.setTimeout(finish, 40);
+      if(!item)break;
+      if(rest.slice(0,at).trim())parts.push([rest.slice(0,at).trim(),lang]);
+      parts.push([item.zh,'zh-CN',item.en]);
+      rest=rest.slice(at+item.en.length).replace(/^[,.!?\s]+/,'');
     }
+    if(rest.trim())parts.push([rest.trim(),lang]);
+    let step=0;
+    function advance(){
+      if(mySeq!==seq)return;
+      clearFallback();
+      if(step===parts.length){finish();return;}
+      const [str,locale,backup]=parts[step++];
+      let done=false;
+      function complete(failed){
+        if(done||mySeq!==seq)return;
+        done=true;
+        if(failed&&backup)parts.splice(step,0,[backup,lang]);
+        advance();
+      }
+      try{
+        const utter=new global.SpeechSynthesisUtterance(str);
+        const voice=locale==='zh-CN'?mandarinVoice():pickVoice();
+        if(voice)utter.voice=voice;
+        utter.lang=voice&&voice.lang||locale;
+        utter.rate=rate;utter.pitch=pitch;utter.volume=.94;
+        utter.onend=()=>complete(false);utter.onerror=()=>complete(true);
+        fallbackTimer=global.setTimeout(()=>complete(false),Math.max(1500,str.length*100/rate)+1800);
+        global.speechSynthesis.speak(utter);
+      }catch(e){global.setTimeout(()=>complete(true),40);}
+    }
+    advance();
   }
 
   function phraseText(phrase) {

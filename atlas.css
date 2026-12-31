@@ -54,3 +54,11 @@ body:has(.fsi-overlay.is-open) #atlas-open {display:none}
 #terrain .leader{background:#fff6ca}
 #journey small a{color:inherit}
 @media(min-width:721px) and (max-width:980px){#atlas-open{left:6px;top:92px}}
+#terrain{background:radial-gradient(ellipse at 46% 46%,#c5e1d3 8%,#99c9c4 43%,#619fa8 83%,#468096)}
+#terrain canvas{filter:drop-shadow(0 4px 1px #264d5029) drop-shadow(0 10px 10px #103f503b)}
+#terrain .sea,#terrain .north{color:#174854}
+#terrain .leader{background:#365755bb;height:1px}
+#journey .pin{padding:2px 8px;min-height:26px;border:1px solid #fff9e5;border-radius:8px;background:#fffdf3f2;font-size:12px;color:#214b44;box-shadow:0 2px 6px #1c403333}
+#journey .pin:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--season);margin-right:4px;vertical-align:2px}
+#journey .pin[aria-pressed=true]{color:#fff7df;background:#24574e;border-color:#ffe3a3}
+@media(max-width:540px){#journey .pin{padding:2px 4px;font-size:11px}}

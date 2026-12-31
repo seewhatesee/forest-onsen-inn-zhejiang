@@ -860,8 +860,10 @@
     safeCall(audio, 'sfx', ['deliver']);
     safeCall(audio, 'sfx', ['coin']);
     evaluateStickers();
+    var tastes=g.order.map(it=>CFG.stickers.find(d=>d.id==='taste_'+it.id))
+      .filter(d=>d&&unlockSticker(d.id,true));
     safeCall(UI, 'showToast', [
-      'Wonderful! 送好啦，金币 +1 🌊',
+      tastes.length ? {zh:'收集到地方味道　'+tastes.map(d=>d.zh).join('、'),en:'Order delivered · +1'} : 'Wonderful! 送好啦，金币 +1 🌊',
       { tone: 'success', icon: '🪙', coins: 1, seat: index }
     ]);
 
@@ -891,15 +893,24 @@
   }
 
   /* ---------- 贴纸判定 ---------- */
-  function unlockSticker(id) {
+  var currentStop;
+  function collectVisit(index){
+    currentStop=index;
+    if(!restActive && FSI.landmarks && unlockSticker('visit_'+FSI.landmarks[index]))refreshUI(true);
+  }
+  FSI.collectSeason=function(index){
+    if(!restActive && FSI.seasonAt && FSI.seasonAt[index] && unlockSticker('season_'+FSI.seasonAt[index]))refreshUI(true);
+  };
+  function unlockSticker(id,quiet) {
     if (!id || state.stickers.indexOf(id) !== -1) return false;
     var def = null, list = CFG.stickers || [], i;
     for (i = 0; i < list.length; i++) if (list[i].id === id) { def = list[i]; break; }
+    if(!def)return false;
     state.stickers.push(id);
     safeCall(audio, 'sfx', ['sticker']);
-    if (def) {
+    if (!quiet) {
       safeCall(UI, 'showToast', [
-        'New sticker! ' + def.zh + ' · ' + def.en + ' ' + (def.icon || '✨'),
+        def.art?{zh:'收集到了'+(def.section==='名胜'?'著名景点':def.section)+'　'+def.zh,en:def.en}:'New sticker! ' + def.zh + ' · ' + def.en + ' ' + (def.icon || '✨'),
         { tone: 'sticker', icon: def.icon, sticker: def.id, zh: def.zh, en: def.en }
       ]);
     }
@@ -940,7 +951,12 @@
   }
   function openStickerBook() {
     stickerBookOpen = true;
-    safeCall(UI, 'showStickerBook', [stickerBookPayload()]);
+    safeCall(UI, 'showStickerBook', [stickerBookPayload(),function(id){
+      if(!stickerBookOpen || restActive || !state.stickers.includes('visit_wuyi') || !id.startsWith('wuyi_'))return false;
+      if(!unlockSticker(id,true))return false;
+      refreshUI(true);
+      return true;
+    }]);
   }
   function closeStickerBook() {
     stickerBookOpen = false;
@@ -1006,6 +1022,7 @@
   function finishRest() {
     if (!restActive) return;
     restActive = false;
+    if(currentStop!=null)collectVisit(currentStop);
     clearInterval(restTimer);
     restTimer = null;
     state.restEndsAt = 0;
@@ -1203,10 +1220,26 @@
     var v = hit.slot !== undefined ? hit.slot : (hit.trayIndex !== undefined ? hit.trayIndex : hit.index);
     return typeof v === 'number' ? v : -1;
   }
+  var nameTimer;
+  FSI.inspectScenery=onCanvasPointer;
   function onCanvasPointer(clientX, clientY) {
-    if (atlasOpen || sceneryOnly || bathingView() || restActive || stickerBookOpen || !world) return;
+    if (atlasOpen || restActive || stickerBookOpen || observingBird || !world) return;
     var hit = safeCall(world, 'raycast', [clientX, clientY]);
     if (!hit || typeof hit !== 'object') return;
+    if(hit.type==='landmark'){
+      const label=document.getElementById('sight-name');
+      const fresh=hit.stamp&&unlockSticker(hit.stamp,true);
+      if(fresh)refreshUI(true);
+      label.firstElementChild.textContent=hit.zh;
+      label.lastElementChild.textContent=(fresh?'已收集 · ':'')+hit.en;
+      label.hidden=false;
+      const half=label.offsetWidth/2+6;
+      label.style.left=Math.max(half,Math.min(innerWidth-half,clientX))+'px';
+      label.style.top=(clientY>label.offsetHeight+18?clientY-label.offsetHeight-14:clientY+14)+'px';
+      clearTimeout(nameTimer);nameTimer=setTimeout(()=>label.hidden=true,3000);
+      return;
+    }
+    if(sceneryOnly || bathingView())return;
     var type = hit.type;
     if (!type) {
       if (hitId(hit)) type = 'item';
@@ -1437,7 +1470,7 @@
       FSI.openAtlas(world,function(open){
         atlasOpen=open;
         if(open)stopAllSpeech();
-      });
+      },collectVisit);
     }
     if (FSI.Birds) {
       try {

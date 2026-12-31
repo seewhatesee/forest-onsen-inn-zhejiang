@@ -889,6 +889,54 @@
   };
 
   // The three courtyard visitors share the same pivot convention as seated guests.
+  // Shared mipmapped nap, projected in model space so it follows each moving part.
+  let nap;
+  function flock(m){
+    if(m.userData.flocked)return m;
+    if(!nap){
+      const n=256,data=new Uint8Array(n*n*4);
+      let seed=483;
+      for(let i=0;i<data.length;i+=4){
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        data[i]=seed>>>24;data[i+1]=(seed>>>16)&255;data[i+2]=(seed>>>8)&255;data[i+3]=255;
+      }
+      nap=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);
+      nap.wrapS=nap.wrapT=THREE.RepeatWrapping;
+      nap.magFilter=THREE.LinearFilter;nap.minFilter=THREE.LinearMipmapLinearFilter;
+      nap.generateMipmaps=true;nap.needsUpdate=true;
+    }
+    m.userData.flocked=true;m.roughness=.94;
+    m.customProgramCacheKey=()=>'wuyiFlock18';
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.pileMap={value:nap};
+      const vs='varying vec3 pilePos, pileNormal;\n';
+      shader.vertexShader=vs+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\npilePos=position; pileNormal=normal;');
+      shader.fragmentShader=vs+'uniform sampler2D pileMap;\n'+shader.fragmentShader
+        .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          vec3 pw=pow(abs(pileNormal),vec3(4.0));
+          pw/=max(0.0001,dot(pw,vec3(1.0)));
+          vec3 pp=pilePos*vec3(.49,.24,.49);
+          vec3 nap=(texture2D(pileMap,pp.zy).rgb*pw.x+
+                    texture2D(pileMap,pp.xz).rgb*pw.y+
+                    texture2D(pileMap,pp.xy).rgb*pw.z)-.5;
+          normal=normalize(normal+.19*nap);
+          diffuseColor.rgb*=1.0+.36*nap.r;`)
+        .replace('gl_FragColor = vec4( outgoingLight',`
+          float edge=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),2.5);
+          outgoingLight+=edge*(.18+.11*nap.b)*(sqrt(diffuseColor.rgb)+.09);
+          gl_FragColor = vec4( outgoingLight`);
+    };
+    return m;
+  }
+  FSI.coatVisitor=function(root,species){
+    root.traverse(o=>{
+      if(!o.isMesh)return;
+      const m=o.material;
+      if(m.name==='Glass')m.roughness=.115;
+      if(species!=='treefrog'&&m.name==='Velvet')flock(m);
+    });
+  };
   function plush(parent,hex,x,y,z,w,h,d,shape,tilt){
     const geo=new THREE.SphereGeometry(1,26,18),p=geo.attributes.position,tint=[];
     const base=new THREE.Color(hex).convertSRGBToLinear();
@@ -900,7 +948,9 @@
       tint.push(base.r*k,base.g*k,base.b*k);
     }
     geo.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));geo.computeVertexNormals();
-    return add(parent,geo,mat(0xffffff,.91,{vertexColors:true}),x,y,z,tilt||0);
+    const hard=[0xc35810,0xff9418].includes(hex);
+    const finish=hard?mat(0xffffff,.43,{vertexColors:true}):flock(mat(0xffffff,.935,{vertexColors:true}));
+    return add(parent,geo,finish,x,y,z,tilt||0);
   }
   function beadEyes(head,r){
     for(const s of [-1,1]){

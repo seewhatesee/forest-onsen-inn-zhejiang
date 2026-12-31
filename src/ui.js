@@ -90,7 +90,7 @@
         '<span class="fsi-hud-sep"></span>' +
         '<span class="fsi-hud-chip fsi-hud-coins">🪙 <b data-ref="coins">0</b></span>' +
         '<button type="button" class="fsi-btn fsi-btn-sticker" data-action="stickers">' +
-          '📖 贴纸册 <span data-ref="stickerCount">(0/14)</span>' +
+          '📖 贴纸册 <span data-ref="stickerCount">(0/33)</span>' +
         '</button>' +
         '<button type="button" class="fsi-btn fsi-btn-mute" data-action="mute" aria-pressed="false">' +
           '<span data-ref="muteIcon">🔊</span><span class="fsi-mute-label" data-ref="muteLabel">声音开</span>' +
@@ -158,12 +158,13 @@
       '<div class="fsi-overlay fsi-sticker-overlay" data-ref="stickerOverlay" aria-hidden="true">' +
         '<div class="fsi-sticker-book liquid-glass" role="dialog" aria-label="贴纸册">' +
           '<div class="fsi-sticker-head">' +
-            '<div><h2>📖 贴纸册</h2><p>Sticker Book · 收集每一份小小心意</p></div>' +
+            '<div><h2>📖 贴纸册</h2><p>Sticker Book · 浙地四时</p></div>' +
             '<div class="fsi-sticker-head-right">' +
-              '<span class="fsi-sticker-progress" data-ref="stickerProgress">0/14</span>' +
+              '<span class="fsi-sticker-progress" data-ref="stickerProgress">0/33</span>' +
               '<button type="button" class="fsi-btn fsi-btn-close" data-action="close-stickers">← 返回游戏</button>' +
             '</div>' +
           '</div>' +
+          '<div class="stamp-tabs" data-ref="stampTabs"></div>' +
           '<div class="fsi-sticker-grid" data-ref="stickerGrid"></div>' +
         '</div>' +
       '</div>' +
@@ -493,27 +494,51 @@
     return map;
   }
 
-  function showStickerBook(stickers) {
+  function showStickerBook(stickers,claim) {
     if (!initialized) return;
-    var defs = config().stickers || [];
-    var unlocked = unlockedMap(stickers);
-    var grid = refs.stickerGrid;
-    grid.innerHTML = '';
-    var count = 0;
-
-    for (var i = 0; i < defs.length; i++) {
-      var def = defs[i];
-      var got = !!unlocked[String(def.id)];
-      if (got) count++;
-      var card = make('div', 'fsi-sticker-card ' + (got ? 'is-unlocked' : 'is-locked'));
-      card.appendChild(make('div', 'fsi-sticker-icon', got ? (def.icon || '✨') : (def.icon || '⭐')));
-      card.appendChild(make('div', 'fsi-sticker-zh', def.zh || def.id));
-      card.appendChild(make('div', 'fsi-sticker-en', def.en || ''));
-      card.appendChild(make('div', 'fsi-sticker-desc', def.desc || (got ? '已收集' : '还没解锁')));
-      grid.appendChild(card);
+    const defs=config().stickers||[], unlocked=unlockedMap(stickers);
+    const grid=refs.stickerGrid, tabs=refs.stampTabs;
+    const section=d=>d.section||'成长', got=d=>!!unlocked[d.id];
+    const recent=defs.find(d=>d.id===(stickers.unlocked||[]).slice(-1)[0]);
+    const groups=['名胜','四季','地方味道','武义寻访','成长'].filter(g=>defs.some(d=>section(d)===g));
+    function render(active){
+      tabs.innerHTML=grid.innerHTML='';
+      grid.className='fsi-sticker-grid'+(active==='成长'?'':' stamp-page');
+      refs.stickerProgress.textContent=defs.filter(got).length+'/'+defs.length;
+      groups.forEach(g=>{
+        const all=defs.filter(d=>section(d)===g);
+        const btn=make('button','',g);
+        btn.appendChild(make('small','',all.filter(got).length+'/'+all.length));
+        btn.setAttribute('aria-pressed',String(g===active));
+        btn.onclick=()=>render(g);
+        tabs.appendChild(btn);
+      });
+      defs.filter(d=>section(d)===active).forEach(d=>{
+        const card=make('div','fsi-sticker-card '+(got(d)?'is-unlocked':'is-locked'));
+        const icon=make('div',d.art?'stamp-art':'fsi-sticker-icon',d.icon||'⭐');
+        if(d.art)icon.innerHTML=FSI.seal(d);
+        card.appendChild(icon);
+        card.appendChild(make('div','fsi-sticker-zh',d.zh));
+        card.appendChild(make('div','fsi-sticker-en',d.en));
+        const ask=d.choices&&!got(d), enabled=unlocked.visit_wuyi;
+        const hint=make('div','fsi-sticker-desc',ask&&!enabled?'先到访武义门店':got(d)&&d.note?d.note:d.desc);
+        card.appendChild(hint);
+        if(ask&&enabled){
+          const row=make('div','stamp-answers');
+          d.choices.forEach((label,i)=>{
+            const button=make('button','',label);
+            button.onclick=()=>{
+              if(i!==d.answer){button.disabled=true;hint.textContent='再想想 · '+d.desc;return;}
+              if(claim(d.id)){unlocked[d.id]=true;render(active);}
+            };
+            row.appendChild(button);
+          });
+          card.appendChild(row);
+        }
+        grid.appendChild(card);
+      });
     }
-
-    refs.stickerProgress.textContent = count + '/' + defs.length;
+    render(recent&&recent.section||groups[0]);
     refs.stickerOverlay.classList.add('is-open');
     refs.stickerOverlay.setAttribute('aria-hidden', 'false');
   }

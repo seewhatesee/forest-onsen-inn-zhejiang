@@ -88,6 +88,47 @@
       if(id===0){
         ribbon([[-8.34,-2],[-8.02,1.7],[-7.35,4.3],[-5.4,5.53],[-3.8,6.14],[-2.27,7.84]],1.03,'Wuyi_Brook');
         const bridge=new T.Group();parent.add(bridge);bridge.position.set(-5.1,0,5.65);bridge.rotation.y=1.24;
+        // Shuxi covered walkway, with a miniature study of Yanfu-style timber brackets.
+        bridge.name='Shuxi_Covered_Bridge';
+        const parts=[],wood=0x884328,beam=0x573123,trim=0xd99853,tile=0x3a4750;
+        function part(c,x,y,z,w,h,d,rx=0,rz=0){parts.push([c,x,y,z,w,h,d,rx,rz]);}
+        for(const s of [-1,1]){
+          part(beam,0,1.46,s*.447,2.83,.085,.091);
+          part(trim,0,1.395,s*.447,2.75,.024,.071);
+          for(const x of [-1.16,-.39,.39,1.16]){
+            const foot=.55-.27*x*x;
+            part(wood,x,(foot+1.46)/2,s*.44,.074,1.46-foot,.074);
+            part(beam,x,foot+.089,s*.44,.101,.18,.101);
+            part(trim,x,1.23,s*.44,.12,.079,.112);
+            for(const u of [-1,1]){
+              part(wood,x+u*.096,1.31,s*.44,.24,.054,.07,0,u*.54);
+              part(trim,x+u*.173,1.367,s*.44,.085,.048,.094);
+            }
+            part(wood,x,1.36,s*.496,.084,.066,.247);
+            if(s===1)part(beam,x,1.495,0,.08,.07,1.32);
+          }
+          for(let j=-1;j<=1;j++){
+            const x=j*.777;
+            part(wood,x,.793-.245*x*x,s*.44,.89,.048,.056,0,-.455*x);
+            for(let k=-1;k<=1;k++){
+              const a=x+k*.19;
+              part(beam,a,.70-.248*a*a,s*.44,.027,.19,.028);
+            }
+          }
+          part(tile,0,1.664,s*.355,2.99,.064,.836,s*.45);
+          part(beam,0,1.451,s*.718,3.02,.064,.07);
+          for(let k=-16;k<=16;k++)part(k%3?0x52616a:0x627079,k*.091,1.71,s*.36,.041,.038,.846,s*.45);
+          part(tile,s*1.42,1.921,0,.28,.084,.127,0,s*.28);
+          for(const u of [-1,1])part(trim,u*1.498,1.634,s*.356,.035,.042,.825,s*.45);
+        }
+        part(tile,0,1.897,0,2.7,.096,.128);
+        const frame=new T.InstancedMesh(cube,material(0xffffff),parts.length);
+        parts.forEach(([c,x,y,z,w,h,d,a,b],i)=>{
+          dummy.position.set(x,y,z);dummy.rotation.set(a,0,b);dummy.scale.set(w,h,d);dummy.updateMatrix();
+          frame.setMatrixAt(i,dummy.matrix);frame.setColorAt(i,new T.Color(c).convertSRGBToLinear());
+        });
+        frame.castShadow=frame.receiveShadow=true;frame.frustumCulled=false;
+        bridge.add(frame);
         const masonry=new T.MeshStandardMaterial({color:0x433e33,roughness:.88});
         const grain=new T.TextureLoader().load('assets/textures/T16_mountain_stream_stone_v1.png');
         masonry.bumpMap=grain;masonry.bumpScale=.023;
@@ -285,6 +326,30 @@
       island.userData.stop=id;if(!places[id])places[id]=build(id);places[id].g.visible=true;
       apply();
     }
-    return {visit,apply,update(t,light,dusk){places[index].movements.forEach(move=>move(reduced?0:t,light,dusk))}};
+    function identify(ray){
+      const stop=places[index].g;
+      // Only cast against this stop. Snow and drifting leaves are not landmarks.
+      const hit=ray.intersectObjects(stop.children.filter(x=>x.visible),true).find(h=>
+        !h.object.isInstancedMesh || h.object.parent.name==='Shuxi_Covered_Bridge');
+      if(!hit)return null;
+      const under=name=>{for(let o=hit.object;o;o=o.parent)if(o.name===name)return true;return false};
+      const feature=(zh,en,stamp)=>({type:'landmark',zh,en,stamp});
+      if(index===0){
+        if(under('Shuxi_Covered_Bridge'))return feature('熟溪廊桥·武义','Shuxi Bridge · 檐下木构取意延福寺','wuyi_shuxi');
+        return feature('山溪·武义','Mountain brook');
+      }
+      if(index===1)return feature('台回山油菜花梯田·开化','Taihui Mountain · Kaihua');
+      if(index===2)return under('Fenghua_Rill')?feature('山涧·奉化','Mountain stream'):feature('千丈岩瀑布·奉化','Qianzhangyan Falls · Fenghua');
+      if(index===3&&under('East_China_Sea')){
+        const p=stop.worldToLocal(hit.point.clone());
+        if(Math.pow(Math.abs(p.x)/9.35,3.6)+Math.pow(Math.abs(p.z)/8.52,3.6)<1)return null;
+        return feature('东海·舟山','East China Sea');
+      }
+      if(index===3)return 
+        feature(under('FishingBoat')?'沈家门渔船·舟山':'沈家门渔港·舟山','Shenjiamen · Zhoushan');
+      if(index===4)return feature('指南村山塘·临安','Zhinan Village · Lin’an');
+      return under('Landmark_5')?feature('断桥残雪·杭州','Broken Bridge · Hangzhou'):feature('西湖·杭州','West Lake · Hangzhou');
+    }
+    return {visit,apply,identify,update(t,light,dusk){places[index].movements.forEach(move=>move(reduced?0:t,light,dusk))}};
   };
 })(window.FSI,THREE);

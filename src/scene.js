@@ -1876,6 +1876,7 @@
             asset.scene.traverse(function (o) {
               if (o.isMesh) o.castShadow = o.receiveShadow = true;
             });
+            if(FSI.coatVisitor)FSI.coatVisitor(asset.scene,species);
             resolve(asset.scene);
           }, undefined, reject);
         }).catch(function (error) {
@@ -2245,6 +2246,11 @@
         if (!visibleChain(obj)) continue;
         var pick = findPick(obj);
         if (pick) return Object.assign({}, pick);
+      }
+      if(seasons&&seasons.identify){
+        if(!island.userData.stop && raycaster.intersectObject(onsenWater).length)
+          return {type:'landmark',zh:'武义温泉·金华',en:'Wuyi Hot Springs'};
+        return seasons.identify(raycaster);
       }
       return null;
     }

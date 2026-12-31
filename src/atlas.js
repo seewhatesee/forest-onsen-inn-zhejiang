@@ -2,9 +2,9 @@
 (function(F,T){
   'use strict';
   const places=[
-    ['武义','主店','温泉山居','石径穿过院子，竹影落在泉水里。',119.82,28.90,'#c57c47'],
+    ['武义','主店','温泉山居','溪上小廊桥取意熟溪桥，檐下木构借鉴延福寺。',119.82,28.90,'#c57c47'],
     ['开化','春','台回山花田','沿着山坡找一找，油菜花开成了几层？',118.26,29.16,'#edbd30'],
-    ['奉化','夏','千丈岩飞瀑','水从岩壁落下，潭边飘起细细的水雾。',121.23,29.69,'#349b9b'],
+    ['奉化','夏','千丈岩瀑布','水从岩壁落下，潭边飘起细细的水雾。',121.23,29.69,'#349b9b'],
     ['舟山','夏','沈家门渔港','木栈桥边，渔船随着水面轻轻摇晃。',122.30,29.95,'#417caa'],
     ['临安','秋','指南村秋色','枫叶转红，庭院里的金桂开了。',119.60,30.36,'#c45230'],
     ['杭州','冬','断桥残雪','桥面一半留雪，一半露出湿润的石色。',120.15,30.26,'#88afd0']
@@ -32,7 +32,7 @@
             if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0)continue;
             const n=new T.Triangle(a[3],b[3],c[3]).getNormal(new T.Vector3());
             const tint=colors?new T.Color().fromBufferAttribute(colors,j):m.material.color.clone();
-            const pigment=tint.multiplyScalar(.75+.31*n.y-.23*n.x+.16*n.z).getStyle();
+            const pigment=tint.multiplyScalar(.68+.29*n.y-.16*n.x+.11*n.z).convertLinearToSRGB().getStyle();
             const layer=m.geometry.type==="ExtrudeGeometry"?4:m.geometry.type==="ShapeGeometry"?2:0;
             faces.push([a,b,c,pigment,layer+a[2]+b[2]+c[2]]);
           }
@@ -49,19 +49,33 @@
     let renderer;
     try{renderer=preview?paperRenderer():new T.WebGLRenderer({alpha:true,antialias:true})}
     catch(e){renderer=paperRenderer()}
+    renderer.outputEncoding=T.sRGBEncoding;
     stage.prepend(renderer.domElement);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const scene=new T.Scene(),cam=new T.OrthographicCamera(-3,3,3,-3,.1,60);
     const project=([lon,lat])=>[(lon-120.2)*.89,lat-29.15];
     function part(geo,color,x,y,z){
-      const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.86,side:T.DoubleSide}));
+      const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:.86,side:T.DoubleSide}));
       obj.position.set(x,y,z);scene.add(obj);return obj;
     }
     const dem=F.relief,cols=231,rows=209;
     const locate=(a,b)=>Math.round((a-117.7)*40)+cols*Math.round((31.75-b)*40);
-    function height(i){return .012+Math.pow(dem.charCodeAt(i)/240,1.65)*.57}
+    // Smooth elevation within the land mask. Never average a narrow island with open sea.
+    const levels=new Float32Array(dem.length);
+    for(let i=0;i<dem.length;i++){
+      if(!dem.charCodeAt(i))continue;
+      let sum=0,total=0;
+      for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
+        const v=dem.charCodeAt(i+y*cols+x);
+        if(!v)continue;
+        const weight=(3-Math.abs(y))*(3-Math.abs(x));
+        sum+=v*weight;total+=weight;
+      }
+      levels[i]=.23*dem.charCodeAt(i)+.77*sum/total;
+    }
+    function height(i){return .008+Math.pow((levels[i]||0)/240,1.9)*.265}
     const points=[],colors=[],ids=[],walls=[],edge=new Map();
-    const color=new T.Color(),palette=[0xbfd794,0x84bd78,0x48815a,0x446147,0xab9956,0xe4bb7b,0xffefcd].map(c=>new T.Color(c).convertSRGBToLinear());
+    const color=new T.Color(),palette=[0xe9dfb2,0xc8d8a7,0x95bb92,0x639b83,0x48796a,0x809975,0xd7c391].map(c=>new T.Color(c).convertSRGBToLinear());
     function tri(a,b,c){
       if(![a,b,c].every(i=>dem.charCodeAt(i)))return;
       ids.push(a,b,c);
@@ -73,32 +87,50 @@
     for(let i=0;i<dem.length;i++){
       const u=i%cols,v=Math.floor(i/cols),[x,y]=project([117.7+u/40,31.75-v/40]);
       points.push(x,y,height(i));
-      const level=Math.min(5.99,dem.charCodeAt(i)/39),j=Math.floor(level);
+      const level=Math.min(5.99,levels[i]/36),j=Math.floor(level);
       color.copy(palette[j]).lerp(palette[j+1],level-j);
       colors.push(color.r,color.g,color.b);
       if(u&&v){tri(i-cols-1,i-1,i-cols);tri(i-1,i,i-cols)}
     }
+    // Round the perimeter along connected shore segments, keeping shared vertices watertight.
+    const around=new Map();
+    for(const [a,b] of edge.values()){
+      if(!around.has(a))around.set(a,[]);
+      if(!around.has(b))around.set(b,[]);
+      around.get(a).push(b);around.get(b).push(a);
+    }
+    for(let pass=0;pass<3;pass++){
+      const prev=points.slice();
+      for(const [a,n] of around){
+        if(n.length!==2)continue;
+        for(let k=0;k<3;k++)points[a*3+k]=.64*prev[a*3+k]+.18*(prev[n[0]*3+k]+prev[n[1]*3+k]);
+      }
+    }
+    const sides=[];
     for(const [a,b] of edge.values()){
       const A=points.slice(3*a,3*a+3),B=points.slice(3*b,3*b+3);
-      const C=[A[0],A[1],-.125],D=[B[0],B[1],-.125];
+      const C=[A[0],A[1],-.026],D=[B[0],B[1],-.026];
       walls.push(...A,...C,...B,...C,...D,...B);
+      const top=[.56,.48,.32],base=[.16,.24,.19];
+      sides.push(...top,...base,...top,...base,...base,...top);
     }
     function mesh(coords,shade){
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-      if(!shade){geo.setIndex(ids);geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))}
+      if(!shade)geo.setIndex(ids);
+      geo.setAttribute('color',new T.Float32BufferAttribute(shade?sides:colors,3))
       geo.computeVertexNormals();
-      const m=part(geo,shade||0xffffff,0,0,0);m.material.vertexColors=!shade;m.rotation.x=-Math.PI/2;
+      const m=part(geo,0xffffff,0,0,0);m.material.vertexColors=true;m.rotation.x=-Math.PI/2;
     }
-    mesh(points);mesh(walls,0x826043);
+    mesh(points);mesh(walls,true);
     const markers=places.map(([, , , ,a,b,color])=>{
       const [x,y]=project([a,b]),z=height(locate(a,b));
-      part(new T.CylinderGeometry(.011,.014,.16,8),0xffebac,x,z+.08,-y);
-      part(new T.CylinderGeometry(.072,.072,.018,16),0xf6de99,x,z+.121,-y);
-      return part(new T.SphereGeometry(.051,16,10),color,x,z+.16,-y);
+      part(new T.CylinderGeometry(.008,.010,.11,8),0xffebac,x,z+.055,-y);
+      part(new T.CylinderGeometry(.058,.058,.012,24),0xf6de99,x,z+.101,-y);
+      return part(new T.SphereGeometry(.041,20,14),color,x,z+.132,-y);
     });
-    scene.add(new T.HemisphereLight(0xfff9e9,0x89b6ad,.79));
-    const sun=new T.DirectionalLight(0xffedbf,.83);sun.position.set(-4,5,3);scene.add(sun);
+    scene.add(new T.HemisphereLight(0xfffdfa,0xc1d6df,.84));
+    const sun=new T.DirectionalLight(0xffefdb,.48);sun.position.set(-4,5,3);scene.add(sun);
     return tilt=>{
       const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
       renderer.setSize(w,h,false);
@@ -125,7 +157,7 @@
       });
     };
   }
-  F.openAtlas=function(world,pause){
+  F.openAtlas=function(world,pause,onVisit){
     const $=id=>document.getElementById(id),dialog=$('journey'),stage=$('terrain'),entry=$('atlas-open');
     let active=0,chosen=0,draw;
     const preview=!world;
@@ -165,6 +197,7 @@
         world.lens.select(0);
         if(document.querySelector)document.querySelector('.fsi-scenery[aria-expanded="true"]')?.click();
       }
+      if(onVisit)onVisit(active);
     }
     $('arrive').onclick=()=>{travel();dialog.close()};
     const stop=new URLSearchParams(window.location && window.location.search || '').get('stop');
@@ -173,6 +206,6 @@
     if(start>0){
       select(start);
       if(!preview)travel();
-    }
+    }else if(!preview&&onVisit)onVisit(0);
   };
 })(window.FSI,THREE);

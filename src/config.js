@@ -66,14 +66,14 @@
     // 每次入座选定一种语言，整单保持一致
     mandarinChance: 0.30,
     items: [
-      { id: 'taro', en: 'Wuyi taro dumplings', zh: '武义芋饺', phrase: 'a plate of Wuyi taro dumplings', category: 'food', unlockDay: 1, culture: 'CN' },
-      { id: 'wuyang', en: 'Wuyang Chunyu tea', zh: '武阳春雨茶', phrase: 'a cup of Wuyang Chunyu tea', category: 'drink', unlockDay: 1, culture: 'CN' },
-      { id: 'wonton', en: 'Xuanping wontons', zh: '宣平馄饨', phrase: 'a bowl of Xuanping wontons', category: 'food', unlockDay: 2, culture: 'CN' },
+      { id: 'taro', en: 'Wǔyì yùjiǎo', zh: '武义芋饺', phrase: 'a plate of Wǔyì yùjiǎo', category: 'food', unlockDay: 1, culture: 'CN' },
+      { id: 'wuyang', en: 'Wǔyáng Chūnyǔ chá', zh: '武阳春雨茶', phrase: 'a cup of Wǔyáng Chūnyǔ chá', category: 'drink', unlockDay: 1, culture: 'CN' },
+      { id: 'wonton', en: 'Xuānpíng húntun', zh: '宣平馄饨', phrase: 'a bowl of Xuānpíng húntun', category: 'food', unlockDay: 2, culture: 'CN' },
       { id: 'sandwich',   en: 'Sandwich',      zh: '三明治',   category: 'food',   unlockDay: 1, culture: 'AU', color: 0xF2D28B },
-      { id: 'steamedbun', en: 'Steamed bun',   zh: '馒头',     category: 'food',   unlockDay: 2, culture: 'CN', color: 0xF7F0DD },
+      { id: 'steamedbun', en: 'mántou', zh: '馒头', phrase: 'a mántou', category: 'food',   unlockDay: 2, culture: 'CN', color: 0xF7F0DD },
       { id: 'orangejuice',en: 'Orange juice',  zh: '橙汁',     category: 'drink',  unlockDay: 1, culture: 'AU', color: 0xFFA93B },
       { id: 'milk',       en: 'Milk',          zh: '牛奶',     category: 'drink',  unlockDay: 2, culture: 'AU', color: 0xF8F6EE },
-      { id: 'soymilk',    en: 'Soy milk',      zh: '豆浆',     category: 'drink',  unlockDay: 3, culture: 'CN', color: 0xEFE2C2 },
+      { id: 'soymilk', en: 'dòujiāng', zh: '豆浆', phrase: 'a cup of dòujiāng', category: 'drink',  unlockDay: 3, culture: 'CN', color: 0xEFE2C2 },
       { id: 'towel',      en: 'Towel',         zh: '毛巾',     category: 'towel',  unlockDay: 1, culture: 'ALL', color: 0x8FD3E8 },
       { id: 'bathbucket', en: 'Bath bucket',   zh: '木浴桶',   category: 'bath',   unlockDay: 1, culture: 'ALL', color: 0xC7915A },
       { id: 'sponge',     en: 'Sponge',        zh: '海绵',     category: 'bath',   unlockDay: 2, culture: 'ALL', color: 0xF7DA7B }
@@ -82,11 +82,11 @@
     // 扩展词库（M6 可选开启，默认关闭）
     extensionItems: [
       { id: 'pizza',      en: 'Pizza',          zh: '披萨',     category: 'food',  unlockDay: 4, culture: 'AU', color: 0xE8835A },
-      { id: 'noodles',    en: 'Noodles',        zh: '面条',     category: 'food',  unlockDay: 4, culture: 'CN', color: 0xF0D89E },
-      { id: 'rice',       en: 'Rice',           zh: '米饭',     category: 'food',  unlockDay: 5, culture: 'CN', color: 0xF8F5EC },
-      { id: 'warmsoup',   en: 'Warm soup',      zh: '暖汤',     category: 'drink', unlockDay: 4, culture: 'CN', color: 0xD89B5B },
-      { id: 'greentea',   en: 'Green tea',      zh: '绿茶',     category: 'drink', unlockDay: 4, culture: 'CN', color: 0x8DBE72 },
-      { id: 'blacktea',   en: 'Black tea',      zh: '红茶',     category: 'drink', unlockDay: 5, culture: 'CN', color: 0xA95C3C },
+      { id: 'noodles', en: 'miàntiáo', zh: '面条', phrase: 'a bowl of miàntiáo', category: 'food',  unlockDay: 4, culture: 'CN', color: 0xF0D89E },
+      { id: 'rice', en: 'mǐfàn', zh: '米饭', phrase: 'a bowl of mǐfàn', category: 'food',  unlockDay: 5, culture: 'CN', color: 0xF8F5EC },
+      { id: 'warmsoup', en: 'nuǎntāng', zh: '暖汤', phrase: 'a bowl of nuǎntāng', category: 'drink', unlockDay: 4, culture: 'CN', color: 0xD89B5B },
+      { id: 'greentea', en: 'lǜchá', zh: '绿茶', phrase: 'a cup of lǜchá', category: 'drink', unlockDay: 4, culture: 'CN', color: 0x8DBE72 },
+      { id: 'blacktea', en: 'hóngchá', zh: '红茶', phrase: 'a cup of hóngchá', category: 'drink', unlockDay: 5, culture: 'CN', color: 0xA95C3C },
       { id: 'lemonade',   en: 'Lemonade',       zh: '柠檬水',   category: 'drink', unlockDay: 5, culture: 'SUMMER', color: 0xFFE066 },
       { id: 'watermelon', en: 'Watermelon juice', zh: '西瓜汁', category: 'drink', unlockDay: 6, culture: 'SUMMER', color: 0xF46E6E },
       { id: 'riceball',   en: 'Rice ball',      zh: '饭团',     category: 'food',  unlockDay: 6, culture: 'SUMMER', color: 0xF7F3E6 },
