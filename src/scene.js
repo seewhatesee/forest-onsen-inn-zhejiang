@@ -1797,15 +1797,21 @@
         var item = buildItemSafe(id);
         var holder = new THREE.Group();
         holder.add(item);
-        var pos = [[0, 0], [-0.20, 0.02], [0.20, 0.02], [0, -0.20]][i] || [0, 0];
-        if (list.length === 3) pos = [[-0.21, 0.08], [0.21, 0.08], [0, -0.20]][i];
-        if (list.length === 4) pos = [[-0.20, -0.18], [0.20, -0.18], [-0.20, 0.18], [0.20, 0.18]][i];
-        var scale = list.length >= 4 ? 0.86 : list.length === 3 ? 0.98 : list.length === 2 ? 1.12 : 1.30;
-        holder.position.set(pos[0], 0.06, pos[1]);
+        // Fit the full footprint, including handles and rolled towels, inside the rim.
+        const cells=[null,[[0,0]],[[-.221,.018],[.221,-.018]],
+          [[-.185,.115],[.185,.115],[0,-.215]],
+          [[-.169,-.169],[.169,-.169],[-.169,.169],[.169,.169]]];
+        const pos=cells[list.length][i];
+        const bounds=new THREE.Box3().setFromObject(item);
+        const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+        item.position.x-=center.x;item.position.z-=center.z;item.position.y-=bounds.min.y;
+        const maxWidth=[0,.635,.385,.29,.293][list.length];
+        var scale=Math.min(1.3,maxWidth/Math.max(size.x,size.z,.001));
+        holder.position.set(pos[0],.061,pos[1]);
         holder.scale.setScalar(scale);
         setPick(holder, { type: 'trayItem', id: id, slot: i });
         trayItemsGroup.add(holder);
-        trayItems.push({ id: id, group: holder, baseScale: scale });
+        trayItems.push({ id: id, group: holder, baseScale: scale, onTray:true });
       }
       refreshInteractables();
     }
@@ -2394,7 +2400,7 @@
         var frac = Math.min(1, hl.t / hl.duration);
         var pulse = Math.sin(frac * Math.PI);
         var bounce = Math.abs(Math.sin(frac * Math.PI * 3)) * pulse;
-        hl.entry.group.scale.setScalar(hl.entry.baseScale * (1 + 0.22 * bounce));
+        hl.entry.group.scale.setScalar(hl.entry.baseScale * (1 + (hl.entry.onTray ? .035 : .22) * bounce));
         hl.entry.group.position.y = hl.entry.baseY + bounce * 0.12;
         if (hl.t >= hl.duration) {
           endHighlight(hl);
