@@ -75,6 +75,7 @@
       segmentIndex: 0,
       servedInSegment: 0,
       coins: 0,
+      keeper: FSI.Keeper?.restore(),
       stickers: [],
       bathGuests: [],
       stats: {
@@ -103,6 +104,7 @@
     state.day = Math.max(1, Math.floor(num(parsed.day, base.day)));
     state.segmentIndex = clamp(Math.floor(num(parsed.segmentIndex, 0)), 0, CFG.segments.length - 1);
     state.servedInSegment = clamp(Math.floor(num(parsed.servedInSegment, 0)), 0, num(CFG.guestsPerSegment, 10) - 1);
+    state.keeper = FSI.Keeper?.restore(parsed.keeper);
     state.coins = Math.max(0, Math.floor(num(parsed.coins, 0)));
     state.stickers = Array.isArray(parsed.stickers) ? parsed.stickers.filter(function (s) { return typeof s === 'string'; }) : [];
     var allowed = CFG.animals.concat(CFG.wanderers);
@@ -142,6 +144,7 @@
         segmentIndex: state.segmentIndex,
         servedInSegment: state.servedInSegment,
         coins: state.coins,
+        keeper: state.keeper,
         stickers: state.stickers.slice(),
         bathGuests: state.bathGuests.slice(),
         stats: {
@@ -154,6 +157,7 @@
         restEndsAt: num(state.restEndsAt, 0),
         muted: !!muted
       }));
+      return true;
     } catch (e) { /* 隐私模式或 file:// 限制时静默跳过 */ }
   }
 
@@ -321,12 +325,13 @@
   }
 
   /* ---------- 语音与暂停耐心 ---------- */
+  var wardrobe, fitting=false;
   var sceneryOnly = false, atlasOpen = false;
   function bathingView() {
     return !!(world && world.lens && world.lens.mode() >= 2);
   }
   function isPaused() {
-    return !!(atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(fitting || atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -971,6 +976,7 @@
     }, 250);
   }
   function enterNightRest(fresh) {
+    if(wardrobe?.open)wardrobe.close();
     if(atlasOpen) global.document.getElementById('journey').close();
     restActive = true;
     if (world && world.lens) world.lens.select(0);
@@ -1440,6 +1446,13 @@
       fillSeats();
     }
     attachEvents();
+    try {
+      wardrobe=FSI.Keeper?.mount(world,state,saveState,function(open){
+        fitting=open;
+        if(open)stopAllSpeech();
+        refreshUI(true);
+      });
+    } catch(error){console.warn('Wardrobe unavailable',error)}
     if (FSI.openAtlas && world && world.visit) {
       FSI.openAtlas(world,function(open){
         atlasOpen=open;
