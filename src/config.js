@@ -102,6 +102,7 @@
       { id: 'bath',  en: 'Bath',  zh: '浴具', x:  1.95, icon: 'bucket' }
     ],
 
+    zhujiGuests: ['egret','kingfisher'],
     animals: ['tanuki', 'bunny', 'hedgehog', 'fox', 'deer', 'treefrog'],
     wanderers: ['squirrel', 'duck', 'seagull'],
 

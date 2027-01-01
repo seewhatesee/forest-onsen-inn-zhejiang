@@ -18,7 +18,7 @@
       const el=document.createElement(tag); el.id=id; document.body.appendChild(el); return el;
     }
     const book=element('button','bird-book'), hit=element('button','bird-target'), guide=element('dialog','bird-guide');
-    hit.hidden=true; hit.className='bird-hit'; guide.setAttribute('aria-label','武义飞鸟图鉴');
+    hit.hidden=true; hit.className='bird-hit'; guide.setAttribute('aria-label','浙地飞鸟图鉴');
     function total(){return list.filter(([id])=>counts[id]).length;}
     function label(){book.textContent='飞鸟图鉴 '+total()+'/3';}
     label();
@@ -35,13 +35,13 @@
     }
     guide.onclose=()=>{stopView();FSI.Audio.stopSpeech();pause(false);};
     function album(){
-      open('武义 · 飞鸟图鉴　'+total()+'/3');
+      open('浙地 · 飞鸟图鉴　'+total()+'/3');
       const panel=document.createElement('article');guide.appendChild(panel);
-      panel.innerHTML='<h2>武义的鸟朋友</h2><p>点一下天空中飞过的小鸟，就能收录它。</p>';
+      panel.innerHTML='<h2>旅途中的鸟朋友</h2><p>点一下天空中飞过的小鸟，就能收录它。</p>';
       list.forEach((a,i)=>{
         const button=document.createElement('button'), n=counts[a[0]]||0;
         button.className='bird-entry';button.disabled=!n;
-        button.textContent=n?a[1]+' · 武义　观察 '+n+' 次':'B0'+(i+1)+'　尚未观察';
+        button.textContent=n?a[1]+'　观察 '+n+' 次':'B0'+(i+1)+'　尚未观察';
         button.onclick=()=>observe(i,false);panel.appendChild(button);
       });
       if(!saved)panel.insertAdjacentHTML('beforeend','<p>浏览器未能保存记录，本次仍可观察。</p>');
@@ -92,7 +92,7 @@
         label();
       }
       open((record && counts[id]===1?'首次收录':'飞鸟观察')+'　·　'+counts[id]+' 次'+(saved?'':'（未保存）'));
-      guide.insertAdjacentHTML('beforeend','<div id="bird-stage"><span>拖动旋转 · 双击切换特写</span></div><article><h2>'+zh+' · 武义</h2><small>'+en+'　<i>'+latin+'</i></small><p>'+cn+'</p><p lang="en">'+line+'</p><footer><button>查看图鉴</button><button>听英文</button><button>回到旅馆</button></footer></article>');
+      guide.insertAdjacentHTML('beforeend','<div id="bird-stage"><span>拖动旋转 · 双击切换特写</span></div><article><h2>'+zh+'　</h2><small>'+en+'　<i>'+latin+'</i></small><p>'+cn+'</p><p lang="en">'+line+'</p><footer><button>查看图鉴</button><button>听英文</button><button>回到旅馆</button></footer></article>');
       const [back,speak,close]=guide.querySelectorAll('footer button');
       back.onclick=album;close.onclick=()=>guide.close();
       if(FSI.Audio.isMuted() || !FSI.Audio.isSpeechAvailable()){

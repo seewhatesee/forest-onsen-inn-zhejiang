@@ -1627,7 +1627,7 @@
     // ---------- 资产防御性构建 ----------
     function buildAnimalSafe(species) {
       var A = FSI && FSI.Assets;
-      if (species !== 'treefrog' && A && typeof A.buildAnimal === 'function') {
+      if (!CONFIG.zhujiGuests.includes(species) && species !== 'treefrog' && A && typeof A.buildAnimal === 'function') {
         try {
           var ctrl = A.buildAnimal(species);
           if (ctrl && ctrl.group && ctrl.group.isObject3D) {
@@ -1638,13 +1638,18 @@
       }
       // 兜底小动物
       var g = new THREE.Group();
-      var col = species === 'treefrog' ? 0x84B851 : species === 'bunny' ? 0xF7F3EB : species === 'fox' ? 0xE8915A :
+      var col = species === 'egret' ? 0xfffaef : species === 'kingfisher' ? 0x15778f : species === 'treefrog' ? 0x84B851 : species === 'bunny' ? 0xF7F3EB : species === 'fox' ? 0xE8915A :
         species === 'deer' ? 0xCFA073 : species === 'duck' ? 0xFFF7D8 :
         species === 'seagull' ? 0xFFFFFF : 0xA87A52;
       add(g, sph(0.32, col, { detail: 1 }), 0, 0.38, 0);
       add(g, sph(0.25, col, { detail: 1 }), 0, 0.82, 0.06);
       add(g, sph(0.035, 0x2B2622, { detail: 0 }), -0.09, 0.86, 0.27);
       add(g, sph(0.035, 0x2B2622, { detail: 0 }), 0.09, 0.86, 0.27);
+      if(CONFIG.zhujiGuests.includes(species)){
+        add(g,cyl(.005,.068,.266,12,0x292429),0,.794,.385,Math.PI/2,0,0);
+        add(g,sph(.212,species==='kingfisher'?0xf09332:0xfffaf1),0,.367,.157);
+        for(const d of [-1,1])add(g,sph(.068,species==='kingfisher'?0xda712a:0xf0b731),d*.124,.08,.143);
+      }
       if (species === 'bunny') {
         add(g, cyl(0.055, 0.065, 0.36, 7, col), -0.11, 1.18, 0.02, 0, 0, 0.12);
         add(g, cyl(0.055, 0.065, 0.36, 7, col), 0.11, 1.18, 0.02, 0, 0, -0.12);
@@ -1927,7 +1932,7 @@
           animal.position.y -= (bounds.min.y + dim.y * 0.36) * scale;
           root.add(noRaycast(animal));
         }
-        if (THREE.GLTFLoader && CONFIG.animals.indexOf(species) !== -1) visitorModel(species).then(place);
+        if (THREE.GLTFLoader && CONFIG.animals.concat(CONFIG.zhujiGuests).indexOf(species) !== -1) visitorModel(species).then(place);
         else place(null);
       });
     }
@@ -1966,7 +1971,7 @@
       slot.stool.add(g);
       slot.controller = ctrl;
       slot.group = g;
-      if (THREE.GLTFLoader && /^(tanuki|deer|hedgehog|fox|bunny|treefrog)$/.test(species)) {
+      if (THREE.GLTFLoader && /^(tanuki|deer|hedgehog|fox|bunny|treefrog|egret|kingfisher)$/.test(species)) {
         var pose = 'idle', previousPose = ctrl.setPose;
         ctrl.setPose = function (name) {
           pose = name;

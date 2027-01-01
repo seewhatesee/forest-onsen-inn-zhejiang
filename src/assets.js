@@ -586,7 +586,7 @@
   function morsel(g,c,x,y,z,w,h,d,turn=0){
     return add(g,roundedBoxGeo(w,h,d,Math.min(.015,h*.28)),c,x,y,z,0,turn,0);
   }
-  for(const id of ['longding','longjing'])ITEM_BUILDERS[id]=()=>{
+  for(const id of ['longding','longjing','shijian'])ITEM_BUILDERS[id]=()=>{
     const jade=id==='longjing',g=makePlate(.215,jade?0x698fac:0x90bba5);
     const cup=makeBowl(.16,.205,jade?0xfff9e9:0x82c6b3,jade?0x2664a4:0xffdc85);
     cup.position.y=.034;g.add(cup);
@@ -620,6 +620,17 @@
     for(let i=0;i<5;i++)add(g,torusGeo(.09+.006*i,.007,5,18),0xb88a60,0,.077+i*.036,0,Math.PI/2);
     add(g,cylGeo(.108,.106,.01,20),0xf2e3db,0,.239,0);
     for(let i=0;i<10;i++)ellip(g,0x9e738b,.007,.004,.009,Math.cos(i*2.4)*.009*i,.245,Math.sin(i*2.4)*.009*i);
+    return g;
+  };
+  ITEM_BUILDERS.ciwu=()=>{
+    const g=ITEM_BUILDERS.noodles();
+    for(let i=0;i<7;i++)morsel(g,0x589135,Math.sin(i*3)*.13,.269,Math.cos(i*4)*.078,.019,.014,.045,i);
+    return g;
+  };
+  ITEM_BUILDERS.tuanyuan=()=>{
+    const g=china();
+    add(g,cylGeo(.175,.18,.074,32),0xc47b31,0,.091,0);
+    for(let i=0;i<25;i++)ellip(g,0xffdc87,.011,.003,.005,.026*Math.sqrt(i)*Math.cos(i*2.4),.13,.026*Math.sqrt(i)*Math.sin(i*2.4));
     return g;
   };
   ITEM_BUILDERS.seafood=()=>{

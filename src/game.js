@@ -25,7 +25,7 @@
   var CATEGORY_ICONS = { food: '🥪', drink: '🧃', towel: '🧺', bath: '🪣' };
   var SEGMENT_ZH = { morning: '清晨', afternoon: '午后', dusk: '黄昏', night: '夜晚' };
   var ANIMAL_ZH = {
-    treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸', deer: '小鹿',
+    egret:'白鹭', kingfisher:'普通翠鸟', treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸', deer: '小鹿',
     squirrel: '小角鼠', duck: '小白鸭', seagull: '小海鸥'
   };
 
@@ -107,7 +107,7 @@
     state.keeper = FSI.Keeper?.restore(parsed.keeper);
     state.coins = Math.max(0, Math.floor(num(parsed.coins, 0)));
     state.stickers = Array.isArray(parsed.stickers) ? parsed.stickers.filter(function (s) { return typeof s === 'string'; }) : [];
-    var allowed = CFG.animals.concat(CFG.wanderers);
+    var allowed = CFG.animals.concat(CFG.wanderers,CFG.zhujiGuests);
     state.bathGuests = Array.isArray(parsed.bathGuests) ? parsed.bathGuests.filter(function (id) {
       return allowed.indexOf(id) !== -1;
     }).slice(-3) : [];
@@ -512,13 +512,18 @@
   }
 
   function validSpecies(sp) {
-    var known = (CFG.animals || []).concat(CFG.wanderers || []);
+    var known = (CFG.animals || []).concat(CFG.wanderers || [],CFG.zhujiGuests);
     return known.indexOf(sp) !== -1 ? sp : pick(CFG.animals || ['tanuki']);
   }
   function spawnGuest(index, species) {
     if (seats[index] || pendingRemoval[index] !== null || restActive) return null;
     // 两位并排客人尽量不同物种，避免画面重复（漫步动物入座时尊重指定物种）
     var pool = (CFG.animals || ['tanuki']).slice();
+    if(currentStop===6){
+      // The welcome pair returns on each fresh visit, then both join normal rotation.
+      if(welcome[index]){species=welcome[index];welcome[index]=null}
+      pool=pool.concat(CFG.zhujiGuests,CFG.zhujiGuests);
+    }
     var other = seats[1 - index];
     if (!species && other && pool.length > 1) {
       pool = pool.filter(function (s) { return s !== other.species; });
@@ -570,7 +575,7 @@
     for (i = 0; i < SEAT_COUNT; i++) {
       // Each departing visitor owns their stool until their own timeout finishes.
       if (seats[i] || pendingRemoval[i] !== null) continue;
-      if (!promoted && promotionReady() && wandererList.length > 0) {
+      if (!welcome[i] && !promoted && promotionReady() && wandererList.length > 0) {
         promoteWanderer(i);
         promoted = true;
         continue;
@@ -853,10 +858,10 @@
   }
 
   /* ---------- 贴纸判定 ---------- */
-  var currentStop=0;
+  var currentStop=0, welcome=[];
   function collectVisit(index){
     if(index!==currentStop){
-      currentStop=index;
+      currentStop=index;welcome=index===6?CFG.zhujiGuests.slice():[];
       stopAllSpeech();
       clearPendingRemoval();
       clearTimeout(hintTimer);pauseReasons.hint=false;hintSlot=-1;
@@ -905,7 +910,7 @@
       day_two: state.day >= 2,
       gentle_friend: num(state.stats.greetings, 0) >= 3
     };
-    (CFG.animals || []).forEach(function (a) { cond[a + '_friend'] = num(sp[a], 0) >= 1; });
+    CFG.animals.concat(CFG.zhujiGuests).forEach(function (a) { cond[a + '_friend'] = num(sp[a], 0) >= 1; });
     (CFG.stickers || []).forEach(function (s) {
       if (cond[s.id] && state.stickers.indexOf(s.id) === -1) unlockSticker(s.id);
     });
@@ -1411,8 +1416,7 @@
     loadState();
     // Resolve a direct link before the first order is spoken.
     if(FSI.landmarks&&FSI.openAtlas){
-      const stop=new URLSearchParams(global.location&&global.location.search||'').get('stop');
-      currentStop=Math.max(0,FSI.landmarks.indexOf(stop));
+      currentStop=FSI.startStop(state.day,state.stickers);if(currentStop===6)welcome=CFG.zhujiGuests.slice();
     }
     var container = global.document && (global.document.getElementById('app') || global.document.body);
     try {
@@ -1421,7 +1425,7 @@
       if (!/creating WebGL context/i.test(error.message) || !FSI.openAtlas) throw error;
       global.document.body.classList.add('paper-view');
       global.document.getElementById('retry-game').onclick=function(){global.location.reload();};
-      FSI.openAtlas(null,function(){});
+      FSI.openAtlas(null,function(){},null,()=>state.day,()=>state.stickers);
       return;
     }
     safeCall(world, 'setBathGuests', [state.bathGuests.slice()]);
@@ -1457,7 +1461,7 @@
       FSI.openAtlas(world,function(open){
         atlasOpen=open;
         if(open)stopAllSpeech();
-      },collectVisit,()=>state.day);
+      },collectVisit,()=>state.day,()=>state.stickers);
     }
     if (FSI.Birds) {
       try {

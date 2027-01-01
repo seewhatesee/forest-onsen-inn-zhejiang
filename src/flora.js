@@ -46,7 +46,7 @@
     }
     const winter=id===5,autumn=id===4,spring=id===1,coast=id===3;
     const foliage=[[0x386946,0x538340,0x739c48,0xa1b957],[0x83ae43,0xb1cd5c,0x67903d],[0x245639,0x377b4a,0x509959,0x95b756],
-      [0x26594c,0x34705a,0x6a9a71],[0xb62d14,0xec6821,0xd64418,0xff9e26],[0x476953,0x70886d,0x41644e]][id];
+      [0x26594c,0x34705a,0x6a9a71],[0xb62d14,0xec6821,0xd64418,0xff9e26],[0x476953,0x70886d,0x41644e],[0x507331,0x8ebf52,0x5d9453]][id];
     const bark=winter?0x534441:0x79472c;
     // Keep the two merged draw calls. Triangle ranges preserve each tree's identity.
     const trees=group.userData.trees=[];
@@ -73,6 +73,17 @@
               if(kind==='plum'&&rnd()<.45)bloom(bud,.077,choose([0xea6380,0xffd5d2,0xf59390]));
               continue;
             }
+            if(kind==='willow'){
+              let v=tip;
+              const drop=Math.min(tip.y-.22,(.58+rnd()*1.29)*size);
+              for(let n=1;n<=9;n++){
+                const w=shoot(v,u,-drop/9,.065*(1-n/10));
+                limb(v,w,.009,.006,0x788139);
+                blade(w,u+(n%2?1:-1)*1.17,.12,.024,-.17,choose([0x659534,0x96ba3b,0xb4ce57]));
+                v=w;
+              }
+              continue;
+            }
             const pine=kind==='pine',cassia=kind==='cassia';
             for(let l=0;l<(pine?16:autumn?6:10);l++){
               const angle=u+l*2.4,p=end.clone().lerp(tip,.25+.75*rnd());
@@ -83,7 +94,7 @@
                 for(let n=-1;n<=1;n++)blade(base,angle+n*.57,len*(n?.69:1),.046,.04-rnd()*.08,color);
               }else blade(base,angle,len,pine?.029:.086,(rnd()-.41)*.26,color);
               if(winter&&l%3===0)blade(base.clone().add(new V(0,.068,0)),angle,len,.094,.01,0xe8f3ff);
-              if(spring&&l%3===0)bloom(base,.107,choose([0xffb6b5,0xffd8d0,0xfff4d9]));
+              if((spring||id===6)&&l%3===0)bloom(base,.107,choose([0xffb6b5,0xffd8d0,0xfff4d9]));
               if(cassia&&l%3===0)bloom(base,.084,0xffbf22,4);
             }
           }
@@ -91,6 +102,8 @@
       }
       const key=kind==='broad'?(autumn?'red':spring?'blossom':'green'):kind;
       const labels={
+        willow:['垂柳依水','垂柳 · Weeping willow'],
+        peach:['桃花初绽','桃花 · Peach blossom'],
         cassia:['金桂飘香','桂花 · Sweet osmanthus'],
         red:['红枫似火','枫叶 · Red maple leaves'],
         maple:['金秋枫叶','枫叶 · Golden maple leaves'],
@@ -101,8 +114,13 @@
       trees.push({label:labels[key],start,end:[wood.i.length/3,green.i.length/3],
         crown:new T.Sphere(new V(x,size*2.44,z),1.12*size)});
     }
+    if(id===6){
+      tree(-6.66,2.74,1.09,'willow');
+      tree(6.85,2.36,.84,'peach');
+    }else{
     tree(id===2?-5.51:-7.52,id===2?-1.34:autumn?2.54:.34,autumn?1.27:id===2?.64:1.04,winter?'plum':coast?'pine':'broad');
     tree(autumn?7.44:1.75,autumn?-.88:-4.95,.94,autumn?'cassia':winter||coast?'pine':'broad');
+    }
     if(winter||autumn)tree(autumn?1.75:6.19,-4.95,.86,winter?'plum':'maple');
     // The remaining plants share the same geometry buffers as the trees.
     const bedsByFace=group.userData.plants=[];

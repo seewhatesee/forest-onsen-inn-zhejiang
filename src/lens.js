@@ -16,7 +16,7 @@
     const reduced=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controls=document.getElementById && document.getElementById('wuyi-lens');
     const photo=document.getElementById && document.getElementById('landscape');
-    const lookouts=[[-5,.91,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83]];
+    const lookouts=[[-5,.91,5.6],[-4.48,.68,5.52],[-7.38,1.9,.76],[10.35,.32,-1.46],[-6.41,1.4,3.86],[-4.45,.68,5.83],[-4.35,.68,5.42]];
     // Button labels describe the next view. All details stay in the live game.
     const details=[null,[3.59,.93,-2.62],[4.06,.52,2.96],[-5.1,.39,-.78]];
     const names=['风物特写','竹筒出水','竹篱地灯','门前石阶'];

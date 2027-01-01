@@ -62,3 +62,61 @@ body:has(.fsi-overlay.is-open) #atlas-open {display:none}
 #journey .pin:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--season);margin-right:4px;vertical-align:2px}
 #journey .pin[aria-pressed=true]{color:#fff7df;background:#24574e;border-color:#ffe3a3}
 @media(max-width:540px){#journey .pin{padding:2px 4px;font-size:11px}}
+#journey{width:min(1260px,98vw);height:min(945px,97dvh);background:#020409;color:#f4e5c2;border:1px solid #b7996080;padding:clamp(7px,1.45vw,20px)}
+#journey header{gap:6px;flex-wrap:wrap}
+#journey header>div{margin-right:auto}
+#journey small{color:#adc1c4;font-size:11px}
+#journey button{background:#131e26;color:#efdcb8;border:1px solid #b59c6888;font-size:13px}
+#journey button:disabled{opacity:.62;cursor:default}
+#journey footer{background:#101b21;color:#cfdddf;font-size:13px}
+#journey footer b{color:#ffe1a6}
+#journey #arrive{background:#efce8e;color:#251b14}
+#journey .pin{font:600 12px system-ui;background:#0b161cdb;color:#fff0cb;border:1px solid #efcb867a;border-radius:14px;padding:3px 8px;min-height:25px}
+#journey .pin[aria-pressed=true]{color:#271702;background:#ffe1a3}
+#terrain .leader{background:#ffe3a996}
+#terrain canvas{filter:none;cursor:pointer}
+#terrain .north,#terrain .sea{color:#d9c395;pointer-events:none;z-index:1}
+#terrain .sea{display:none}
+#terrain{overflow:hidden;background-color:#020409;background-image:radial-gradient(1px 1px at 15% 45%,#fff8,transparent),radial-gradient(1.2px 1.2px at 37% 12%,#a4b9ffb3,transparent),radial-gradient(1px 1px at 61% 65%,#ffdc9aaa,transparent),radial-gradient(1.5px 1.5px at 89% 32%,#fff9,transparent),radial-gradient(ellipse at 55% 56%,#101927,#020409 75%);background-size:53px 81px,87px 77px,133px 67px,157px 141px,100% 100%}
+@media(max-width:700px),(max-height:530px){
+ #journey button{font-size:12px;padding:4px 7px;min-height:30px}
+ #journey header{gap:4px}#journey input{width:52px}
+ #journey .pin{padding:3px 5px;font-size:11px}
+ #journey footer{font-size:12px;padding:7px}
+}
+@media(max-height:480px){#journey[open]{grid-template-columns:minmax(0,1fr) 150px}#journey header>div{width:auto}}
+#journey [hidden]{display:none!important}
+#terrain{background:#000;touch-action:pan-y}
+#terrain .plate{position:absolute;pointer-events:none;user-select:none}
+#terrain .feature{position:absolute;cursor:zoom-in;animation:unveil .6s ease-out}
+#terrain .feature img{width:100%;display:block;pointer-events:none;filter:drop-shadow(1px 3px 2px #130d0366)}
+#terrain .feature i{position:absolute;width:7%;height:10%;border-radius:50%;background:#fff9dc;box-shadow:0 0 7px #fff;animation:breath 3.5s infinite;pointer-events:none}
+#terrain .feature i:nth-child(3){animation-delay:-1.75s;margin-left:5%}
+#terrain .feature .steam{filter:blur(3px);background:#fffe}
+#terrain .feature .wave{background:transparent;border:1px solid #fff9;animation-name:wave;height:4%;width:14%;box-shadow:none}
+#terrain .feature .light{background:#fff5ae;box-shadow:0 0 10px 4px #ffcf54;animation-name:light;width:4%;height:5%}
+#terrain .feature .leaf{background:#ffb434;width:4%;height:3%;animation-name:fall;box-shadow:none}
+#terrain .feature .snow{width:2.5%;height:3%;animation-name:fall}
+#terrain .leader:before{content:'';position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ffe5a2;box-shadow:0 0 5px #452000}
+#terrain .leader{z-index:1}
+#terrain .pin{z-index:2}
+#terrain.closeup{touch-action:none;cursor:grab}
+#terrain.closeup .feature{cursor:grab}
+#journey #progress-note{display:block;color:#b6cbc6;font-size:11px}
+@keyframes unveil{from{opacity:0}to{opacity:1}}
+@keyframes breath{0%{opacity:0}30%{opacity:.65}100%{transform:translate(70%,-380%) scale(2);opacity:0}}
+@keyframes wave{from{transform:scale(.3);opacity:.9}to{transform:scale(1.65);opacity:0}}
+@keyframes light{0%,45%,100%{opacity:0}70%{opacity:1}}
+@keyframes fall{0%{opacity:0}30%{opacity:1}100%{opacity:0;transform:translate(300%,930%) rotate(200deg)}}
+@media(prefers-reduced-motion:reduce){#terrain .feature{animation:none}#terrain .feature i{display:none}}
+#terrain .feature:nth-child(2) i.steam{animation-duration:4s}
+#journey .pin:focus-visible{outline:2px solid #ffdc87}
+#journey footer>div{min-width:0}
+#journey header>button{white-space:nowrap}
+#journey #z-seasons{display:flex;gap:5px;flex:none}
+#journey #z-seasons button{padding:0;width:36px;height:36px;background:#0a1219}
+#journey #z-seasons button[aria-pressed=true]{background:#f6d99d;color:#332008}
+#terrain .feature i.petal{width:2.7%;height:1.8%;background:#ffd2d3;box-shadow:none;animation-name:fall}
+#terrain .feature i.wave:nth-child(n+3){animation-duration:5s}
+@media(max-width:650px){#journey footer{flex-wrap:wrap}#journey footer>div:first-child{width:100%}}
+@media(max-height:480px){#journey #z-seasons{display:grid;grid-template-columns:repeat(2,1fr)}}

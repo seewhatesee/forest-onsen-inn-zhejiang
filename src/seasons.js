@@ -85,6 +85,36 @@
           return [x,.07,z,r,r*.78,r*.87,i%5?0x7a7964:0x85a353,rand()*.5];
         }).receiveShadow=true;
       }
+      if(id===6){
+        ribbon([[-8,-1],[-7.4,3],[-4.35,5.42],[-1.5,6.4],[3,6.45],[6.7,4]],1.88,'Huansha');
+        const boat=new T.Group();parent.add(boat);boat.name='Wupeng';
+        boat.rotation.y=-.35;
+        move.push(t=>boat.position.set(-4.35,.21+sin(t*1.6)*.018,5.42));
+        oval(boat,0x472815,0,.07,0,1.37,.21,.43);
+        for(const s of [-1,1]){
+          box(boat,0x995c2c,0,.205,s*.348,2.1,.1,.065);
+          box(boat,0x673914,s*1.11,.215,0,.48,.12,.49).rotation.z=s*.28;
+        }
+        for(let j=0;j<12;j++){
+          const a=(j+.5)*pi/12;
+          box(boat,0x202328,-.08,.29+.43*sin(a),.408*cos(a),1.34,.123,.039).rotation.x=-a;
+        }
+        for(let j=-2;j<=2;j++){
+          const rib=solid(boat,new T.TorusGeometry(.423,.018,6,18,pi),0x986339,j*.323-.08,.29,0,1,1,1);rib.rotation.y=pi/2;
+        }
+        box(boat,0xbe8c4b,.58,.37,.42,1.4,.055,.058).rotation.z=-.31;
+        const glow=new T.MeshStandardMaterial({color:0xffcf86,emissive:0xe58526,emissiveIntensity:.66});
+        for(const side of [-1,1]){
+          const x=side*.68-.08;
+          box(boat,0x602e17,x,.336,.335,.036,.51,.046);
+          oval(boat,glow,x,.403,.395,.073,.092,.072);
+          for(const y of [.31,.49])box(boat,0x56321b,x,y,.395,.112,.028,.107);
+          box(boat,0xd0a261,0,.206,side*.359,2.1,.018,.016);
+        }
+        for(let n=0;n<10;n++)box(boat,n%2?0x95582d:0xad7042,n*.196-.89,.166,0,.188,.038,.648);
+        const stone=new T.MeshStandardMaterial({map:new T.TextureLoader().load("assets/textures/T16_mountain_stream_stone_v1.png"),color:0xe1d4bb,roughness:.95});
+        for(let j=0;j<4;j++)box(parent,stone,-3.26,.04+j*.084,4.96-j*.3,1.54,.155,.36).name='Landing';
+      }
       if(id===0){
         ribbon([[-8.34,-2],[-8.02,1.7],[-7.35,4.3],[-5.4,5.53],[-3.8,6.14],[-2.27,7.84]],1.03,'Wuyi_Brook');
         const bridge=new T.Group();parent.add(bridge);bridge.position.set(-5.1,0,5.65);bridge.rotation.y=1.24;
@@ -295,8 +325,8 @@
       const details=island.getObjectByName('M04C_Undergrowth');
       if(details)details.visible=index!==5;
       const leaves=island.getObjectByName('Garden_Leaves'),earth=island.getObjectByName('M04A_Earth');
-      for(const [obj,palette] of [[leaves,[0xffffff,0xe2ffb7,0xbbead2,0xc5eee4,0xffb449,0xe0f3ff]],
-        [earth,[0xffffff,0xfff5bd,0xdbf6eb,0xfff2d2,0xffdea5,0xe8f4ff]]]){
+      for(const [obj,palette] of [[leaves,[0xffffff,0xe2ffb7,0xbbead2,0xc5eee4,0xffb449,0xe0f3ff,0xd9f4b4]],
+        [earth,[0xffffff,0xfff5bd,0xdbf6eb,0xfff2d2,0xffdea5,0xe8f4ff,0xfff8dd]]]){
         if(!obj)continue;
         if(!obj.userData.natural)obj.userData.natural=obj.material.color.clone();
         obj.material.color.copy(obj.userData.natural).multiply(new T.Color(palette[index]));
@@ -339,7 +369,7 @@
       const wall=house&&ray.intersectObject(house,true)[0];
       const limit=Math.min(wall?wall.distance:Infinity,hit&&!backdrop?hit.distance:Infinity);
       const trees=grove.userData.trees||[];
-      const treeLabel=t=>feature(t.label[0]+'·'+['武义','开化','奉化','舟山','临安','杭州'][index],t.label[1]);
+      const treeLabel=t=>feature(t.label[0]+'·'+['武义','开化','奉化','舟山','临安','杭州','诸暨'][index],t.label[1]);
       if(trees.length){
         const leaf=ray.intersectObjects(grove.children,false)[0];
         if(leaf&&leaf.distance<limit){
@@ -359,6 +389,11 @@
         }
       }
       if(!hit||backdrop||hit.distance>limit)return null;
+      if(index===6){
+        if(under('Wupeng'))return feature('乌篷船·诸暨','Wūpéngchuán');
+        if(under('Landing'))return feature('河埠头·诸暨','Riverside steps');
+        return feature('浣纱江·诸暨','Huansha River');
+      }
       if(index===0){
         if(under('Shuxi_Covered_Bridge'))return feature('熟溪廊桥·武义','Shuxi Bridge · 檐下木构取意延福寺','wuyi_shuxi');
         return feature('山溪·武义','Mountain brook');

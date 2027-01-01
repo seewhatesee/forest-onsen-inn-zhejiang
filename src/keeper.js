@@ -4,7 +4,7 @@
 const catalog=[
  ['发型','丸子头','双辫','短发'],
  ['发饰','金桂','桃花','红梅'],
- ['上衣','米白盘扣衫','蓝印花布衫','暖杏夹袄'],
+ ['上衣','米白盘扣衫','蓝印花布衫','暖杏夹袄','西施浣纱裙'],
  ['围裙','武义温泉','杭州荷花','舟山海浪'],
  ['手持','青瓷茶杯','竹编提篮','团扇','油纸伞']
 ];
@@ -20,6 +20,7 @@ function restore(raw){
 function change(state,i,j,save){
  if(!Number.isInteger(i)||!Number.isInteger(j)||!catalog[i]||j<0||j>=catalog[i].length-1)return false;
  const name=catalog[i][j+1],old=state.keeper,coins=state.coins;
+ if(i===2&&j===3&&!state.stickers?.includes("visit_zhuji"))return false;
  const cost=old.owned.includes(name)?0:price(i,j);
  if(coins<cost)return false;
  const next=restore(old);
@@ -30,10 +31,11 @@ function change(state,i,j,save){
 }
 // Batch the small pieces by finish, retaining surface colours and normals.
 function doll([hair,flower,shirt,apron,prop]){
+ const xi=shirt===3;
  const group=new T.Group(),batches={};
  group.name='P01';
  const skin=0xffcca3,brown=0x37211d,black=0x200f10,gold=0xf3bd57,ivory=0xffebc9,
- cloth=[0xefd8b2,0x365982,0xc86142][shirt],green=[0x455b39,0x49786a,0x255574][apron];
+ cloth=[0xefd8b2,0x365982,0xc86142,0xc0e2d6][shirt],green=[0x455b39,0x49786a,0x255574][apron];
  function piece(g,c,x,y,z,rz=0,ry=0,finish='cloth'){
    g.rotateZ(rz);g.rotateY(ry);g.translate(x,y,z);
    const b=batches[finish]??={p:[],n:[],c:[],idx:[]},offset=b.p.length/3;
@@ -78,12 +80,31 @@ function doll([hair,flower,shirt,apron,prop]){
    ball(skin,...hand,.098,.093,.09);
    ball(skin,hand[0]-s*.058,hand[1]+.042,hand[2]+.052,.048,.052,.04);
  }
- for(let k=0;k<2;k++){
+ if(!xi)for(let k=0;k<2;k++){
    const y=1.123+k*.111,z=.226-k*.035;
    ball(0xa97945,0,y,z,.082,.014,.012);
    ball(gold,-.034,y,z+.01,.022,.022,.016)
  }
  if(shirt===1)for(let s of [-1,1])for(let y of [1.08,1.18])petal(.154*s,y,.176-(y-1.08)*.36,.016,ivory);
+ if(xi){
+   const jade=0x237976,rose=0xe98688;
+   cone(jade,0,.574,0,.291,.469,.849,0,.816);
+   for(let i=0;i<22;i++){
+     const a=i*2*Math.PI/22,x=Math.sin(a),z=.816*Math.cos(a);
+     line(i%2?0x368a84:0x55a69a,.012,[x*.292,.969,z*.292],[x*.357,.681,z*.357],[x*.469,.168,z*.469]);
+   }
+   cone(0x9bcdb4,0,.189,0,.474,.482,.068,0,.824);
+   cone(gold,0,.228,0,.469,.469,.012,0,.824);
+   for(const d of [-1,1]){
+     line(jade,.026,[d*.141,1.342,.115],[d*.094,1.255,.172],[0,1.157,.22],[-d*.129,1.05,.214]);
+     cone(0x79b4a9,d*.396,1.02,.01,.14,.189,.21,d*.52);
+     cone(gold,d*.444,.934,.012,.188,.188,.016,d*.52);
+   }
+   cone(rose,0,.991,0,.327,.328,.106,0,.82);
+   line(rose,.025,[-.093,.99,.258],[-.125,.76,.272],[-.042,.51,.341],[-.119,.322,.355]);
+   petal(-.084,.997,.278,.035,ivory);
+   for(let k=0;k<5;k++)ball(k%2?0xf4a8ac:0xffe4d6,.134+k*.04,.331+.042*Math.sin(k*.78),.356-k*.017,.031,.072,.016,1-k*.46);
+ }else{
  cone(green,0,.714,0,.301,.415,.507,0,.786);
  cone(green,0,.981,0,.321,.317,.084,0,.81);
  cone(gold,0,.491,0,.412,.416,.019,0,.79);
@@ -98,6 +119,7 @@ function doll([hair,flower,shirt,apron,prop]){
  }else for(let i=0;i<3;i++){
    const y=.578+i*.066,z=.322-i*.013;
    line(ivory,.01,[-.22,y,.261-i*.014],[-.11,y+.044,z-.012],[0,y,z],[.11,y+.044,z-.012],[.22,y,.261-i*.014])
+ }
  }
  // Face, swept fringe and separate flower cluster
  ball(skin,0,1.775,0,.502,.452,.436);
@@ -118,6 +140,11 @@ function doll([hair,flower,shirt,apron,prop]){
  if(!hair){ball(brown,-.073,2.365,-.09,.276,.224,.237);ball(0x513126,-.075,2.257,-.036,.25,.053,.2)}
  for(let s of [-1,1])ball(0x778340,-.38+s*.098,2.18,.32,.047,.115,.025,-s*.68);
  for(let k=0;k<3;k++)petal(-.433+k*.061,2.052+k%2*.075,.365,.036,[gold,0xffadbb,0xc03233][flower]);
+ if(xi){
+   line(gold,.012,[-.62,2.18,.208],[-.414,2.14,.347],[-.23,2.154,.385]);
+   for(let i=0;i<5;i++)ball(i%2?0xe9bc70:ivory,-.541,2.135-i*.047,.25,.018,.025,.018);
+   petal(-.525,2.17,.244,.041,0xffcecd);
+ }
  if(!prop){
    cone(0x935020,.662,1.114,.14,.196,.173,.031);
    cone(0x91c6b5,.662,1.201,.14,.128,.074,.149);
@@ -204,6 +231,14 @@ function mount(world,state,save,pause){
    status.textContent=diff>0?'还差 '+diff+' 枚金币，完成订单可以获得。':cost?'正在试穿，兑换后永久保留在本机。':'已拥有的单品可以免费更换。';
    apply.disabled=diff>0||state.keeper.wear[i]===j;
    apply.textContent=state.keeper.wear[i]===j?'穿戴中':cost?'花 '+cost+' 枚金币兑换并穿戴':'穿戴';
+   if(i===2&&j===3){
+     if(!state.stickers.includes('visit_zhuji')){
+       status.textContent='到访诸暨后开放兑换，可先试穿。';apply.disabled=true;apply.textContent='待到访诸暨';
+     }else status.textContent='浣纱江水色 · 交领长裙与珍珠流苏。'+status.textContent;
+   }
+   if(i===3&&outfit[2]===3){
+     status.textContent='长裙会遮住围裙，换一件上衣后可试穿围裙。';apply.disabled=true;apply.textContent='请先换上衣';
+   }
  }
  apply.onclick=()=>{
    if(apply.disabled||!dlg.open)return;

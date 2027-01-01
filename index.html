@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="birds.css?v=b03-1">
   <link rel="stylesheet" href="lens.css?v=terrain15">
-  <link rel="stylesheet" href="atlas.css?v=stamps18">
+  <link rel="stylesheet" href="atlas.css?v=zhuji2">
   <link rel="stylesheet" href="stamps.css?v=album23">
-  <link rel="stylesheet" href="keeper.css?v=p01">
+  <link rel="stylesheet" href="keeper.css?v=p02">
 </head>
 <body>
   <div id="app" aria-label="森林温泉旅馆 3D 场景"></div>
@@ -31,34 +31,37 @@
     <button id="retry-game" type="button">重新加载小店</button></section>
   <dialog id="journey" aria-labelledby="atlas-title">
     <header>
-      <div><h2 id="atlas-title">浙地四时</h2><small>高程夸张 · 站点示意 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen / USGS</a> · <a href="https://geo.datav.aliyun.com/areas_v3/bound/330000.json" target="_blank" rel="noopener">DataV</a></small></div>
-      <label>俯瞰 <input id="angle" type="range" min="1" max="94" value="48" aria-label="地形倾角"> 斜看</label>
+      <div><h2 id="atlas-title">浙地四时</h2><small>微雕沙盘 · 地貌与位置为艺术示意</small></div>
+      <button type="button" id="macro">地标特写</button>
+      <button type="button" id="tags">隐藏地名</button>
       <button type="button" id="leave-map">返回</button>
     </header>
-    <div id="terrain"><span class="north">↑<br>北</span><span class="sea">东海</span></div>
-    <footer><div aria-live="polite"><b id="destination"></b><span id="description"></span></div>
+    <div id="terrain"></div>
+    <footer><div aria-live="polite"><b id="destination"></b><span id="description"></span><small id="progress-note"></small></div>
+      <div id="z-seasons" role="group" aria-label="诸暨沙盘赏景" hidden>
+        <button id="z0">春</button><button id="z1">夏</button><button id="z2">秋</button><button id="z3">冬</button>
+      </div>
       <button type="button" id="arrive">返回小店</button></footer>
   </dialog>
   <div id="ui-root"></div>
 
   <script src="vendor/three.min.js"></script>
   <script src="vendor/GLTFLoader.js"></script>
-  <script src="src/config.js?v=menu22"></script>
-  <script src="src/menu.js?v=menu22"></script>
-  <script src="src/postcards.js?v=menu22"></script>
-  <script src="src/audio.js?v=stamps18"></script>
-  <script src="src/nature.js?v=garden17"></script>
-  <script src="src/assets.js?v=menu22"></script>
-  <script src="src/lens.js?v=stamps18"></script>
-  <script src="src/flora.js?v=grove21"></script>
-  <script src="src/harbor.js?v=coast13"></script>
-  <script src="src/seasons.js?v=grove21"></script>
-  <script src="src/relief.js?v=terrain15"></script>
-  <script src="src/atlas.js?v=menu22"></script>
-  <script src="src/scene.js?v=tray19"></script>
-  <script src="src/ui.js?v=menu22"></script>
-  <script src="src/birds.js?v=garden-6"></script>
-  <script src="src/keeper.js?v=p01-fit3"></script>
-  <script src="src/game.js?v=p01"></script>
+  <script src="src/config.js?v=zhuji2"></script>
+  <script src="src/menu.js?v=zhuji2"></script>
+  <script src="src/postcards.js?v=zhuji2"></script>
+  <script src="src/audio.js?v=zhuji2"></script>
+  <script src="src/nature.js?v=zhuji2"></script>
+  <script src="src/assets.js?v=zhuji2"></script>
+  <script src="src/lens.js?v=zhuji2"></script>
+  <script src="src/flora.js?v=zhuji2"></script>
+  <script src="src/harbor.js?v=zhuji2"></script>
+  <script src="src/seasons.js?v=zhuji2"></script>
+  <script src="src/atlas.js?v=zhuji2"></script>
+  <script src="src/scene.js?v=zhuji2"></script>
+  <script src="src/ui.js?v=zhuji2"></script>
+  <script src="src/birds.js?v=zhuji2"></script>
+  <script src="src/keeper.js?v=zhuji2"></script>
+  <script src="src/game.js?v=zhuji2"></script>
 </body>
 </html>

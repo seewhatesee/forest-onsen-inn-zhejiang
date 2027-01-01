@@ -29,15 +29,15 @@
   };
   var CATEGORY_ICONS = { food: '🍽️', drink: '🥤', towel: '🧺', bath: '🪣' };
   var SPECIES_ZH = {
-    treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸',
+    egret:'白鹭',kingfisher:'普通翠鸟',treefrog: '大树蛙', tanuki: '貉', bunny: '小白兔', hedgehog: '小刺猬', fox: '小狐狸',
     deer: '小鹿', squirrel: '小角鼠', duck: '小白鸭', seagull: '小海鸥'
   };
   var SPECIES_EN = {
-    treefrog: 'Tree Frog', tanuki: 'Raccoon Dog', bunny: 'Bunny', hedgehog: 'Hedgehog', fox: 'Fox',
+    egret:'Little Egret',kingfisher:'Common Kingfisher',treefrog: 'Tree Frog', tanuki: 'Raccoon Dog', bunny: 'Bunny', hedgehog: 'Hedgehog', fox: 'Fox',
     deer: 'Deer', squirrel: 'Squirrel', duck: 'Duck', seagull: 'Seagull'
   };
   var SPECIES_EMOJI = {
-    treefrog: '🐸', tanuki: '🦝', bunny: '🐰', hedgehog: '🦔', fox: '🦊',
+    egret:'🪶',kingfisher:'🐦',treefrog: '🐸', tanuki: '🦝', bunny: '🐰', hedgehog: '🦔', fox: '🦊',
     deer: '🦌', squirrel: '🐿️', duck: '🐥', seagull: '🕊️'
   };
   var SEGMENT_LABEL = {
@@ -338,6 +338,8 @@
     var wsActive = waitStyle(active.patienceRatio);
     refs.guestEmoji.textContent = active.emoji || SPECIES_EMOJI[species] || '🐾';
     var visitor = {
+      egret:['白鹭 · 诸暨白塔湖','黑嘴、黑腿、黄脚趾'],
+      kingfisher:['普通翠鸟 · 诸暨白塔湖','蓝背橙腹，嘴长而尖'],
       deer: ['华南梅花鹿 · 清凉峰', '白色斑点'],
       hedgehog: ['华东林猬 · 径山', '背上长着短刺'],
       treefrog: ['大树蛙 · 天目山', '趾端像小圆盘'],
@@ -500,7 +502,7 @@
     const grid=refs.stickerGrid, tabs=refs.stampTabs;
     const section=d=>d.section||'成长', got=d=>!!unlocked[d.id];
     const recent=defs.find(d=>d.id===(stickers.unlocked||[]).slice(-1)[0]);
-    const groups=['名胜','四季','地方味道','武义寻访','成长'].filter(g=>defs.some(d=>section(d)===g));
+    const groups=['名胜','四季','地方味道','武义寻访','湿地访客','成长'].filter(g=>defs.some(d=>section(d)===g));
     function render(active){
       tabs.innerHTML=grid.innerHTML='';
       grid.className='fsi-sticker-grid'+(active==='成长'?'':' stamp-page');

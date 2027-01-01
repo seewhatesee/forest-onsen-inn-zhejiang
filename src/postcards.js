@@ -7,17 +7,28 @@
     ['fenghua','千丈岩瀑布·奉化','Qianzhangyan Falls · Fenghua','顺着雪窦山的崖壁，看飞瀑落进青潭。'],
     ['zhoushan','沈家门渔港·舟山','Shenjiamen Harbour · Zhoushan','木栈桥外，渔船在群岛之间归港。'],
     ['linan','指南村秋色·临安',"Zhinan Village · Lin’an",'古树环抱村庄，山塘里映着红叶。'],
-    ['hangzhou','断桥残雪·杭州','Lingering Snow on Broken Bridge · Hangzhou','白堤东端，桥上残雪和湖中的倒影相接。']
+    ['hangzhou','断桥残雪·杭州','Lingering Snow on Broken Bridge · Hangzhou','白堤东端，桥上残雪和湖中的倒影相接。'],
+    ['zhuji','西施故里·诸暨','Hometown of Xi Shi · Zhuji','一艘乌篷船停在浣纱江畔。']
   ];
   const seasons=[
-    ['spring','春·花田初醒','Spring Bloom','开化','油菜花开，蝴蝶在梯田上方停停飞飞。'],
+    ['spring','春·花田初醒','Spring Bloom','开化或诸暨','油菜花开，蝴蝶在梯田上方停停飞飞。'],
     ['summer','夏·山海纳凉','Summer Breeze','奉化或舟山','山间听瀑，海边吹风，都是浙江的夏天。'],
     ['autumn','秋·桂香枫红','Autumn Colours','临安','金桂藏在叶间，红枫落在水面。'],
     ['winter','冬·湖畔寻雪','Winter Snow','杭州','桥面露出湿石，湖面仍有小舟。']
   ];
   F.landmarks=scenic.map(s=>s[0]);
-  F.seasonAt=[null,'spring','summer','summer','autumn','winter'];
+  F.seasonAt=[null,'spring','summer','summer','autumn','winter','spring'];
+  F.zhujiCards=['visit_zhuji','taste_ciwu','taste_tuanyuan','taste_shijian'];
   const cards=F.CONFIG.stickers;
+  // 浙江诸暨白塔湖国家湿地公园总体规划（2020-2025）鸟类名录 37、54
+  for(const [art,name,en,note] of [
+    ['egret','白鹭','Little Egret','白鹭有一双黄脚，在浅水中觅食。'],
+    ['kingfisher','普通翠鸟','Common Kingfisher','蓝背橙腹，常在水边等候小鱼。']
+  ]){
+    const id=art+'_friend';
+    F.zhujiCards.push(id);
+    cards.push({id,art,section:'湿地访客',zh:name+'·诸暨',en,note:'白塔湖 · '+note,desc:'在诸暨完成'+name+'的订单'});
+  }
   scenic.forEach(([id,zh,en,note])=>cards.push({id:'visit_'+id,art:id,section:'名胜',zh,en,note,desc:'到访'+zh.split('·')[1]+'门店'}));
   seasons.forEach(([id,zh,en,where,note])=>cards.push({id:'season_'+id,art:id,section:'四季',zh,en,note,desc:where+' · 赏景 → 风物特写'}));
   for(const [id,zh,note] of [['taro','芋饺·武义','小巧的芋饺，一盘端上桌。'],['wuyang','武阳春雨茶·武义','茶杯里，嫩绿的芽叶慢慢舒展。'],['wonton','宣平馄饨·武义','薄皮包馅，盛在一碗热汤里。']]){
@@ -25,7 +36,7 @@
     cards.push({id:'taste_'+id,art:id,section:'地方味道',zh,en:dish.en,note,desc:(dish.unlockDay>1?'第'+dish.unlockDay+'天起，':'')+'正确递送'+dish.zh});
   }
   for(const d of F.CONFIG.items.filter(d=>d.note&&(d.city||d.season))){
-    const where=d.city||({春:'开化',夏:'奉化或舟山',秋:'临安',冬:'杭州'})[d.season];
+    const where=d.city||({春:'开化或诸暨',夏:'奉化或舟山',秋:'临安',冬:'杭州'})[d.season];
     cards.push({id:'taste_'+d.id,art:d.id,section:'地方味道',zh:d.zh+'·'+(d.city||d.season+'季'),
       en:d.en,note:d.note,desc:'在'+where+'递送'+d.zh});
   }
@@ -50,6 +61,8 @@
   const dumplings=[-18,0,18].map((x,i)=>'<g transform="translate('+(50+x)+' '+(i===1?51:47)+')">'+path('M-11 4Q-10-6-1-12Q10-7 11 4Q0 10-11 4','#fff5d6')+line('M-6 0l6-9 4 8','#e8bd80',1.6)+'</g>').join('');
   const roof=path('M18 43L37 27H63L82 43Z',ink)+line('M15 41Q50 48 85 41',ink,4);
   const marks={
+    egret:waves+line('M42 58V76M52 58V76',ink,3)+line('M42 76h6M52 76h6',gold,3)+path('M13 43Q35 34 62 48Q58 74 28 58Z',snow)+line('M54 51Q72 42 54 35T59 20',snow,10)+dot(60,23,10,snow)+path('M67 22L91 27L67 28Z',ink)+dot(62,21,2.7,ink),
+    kingfisher:waves+path('M15 70L26 47Q26 21 53 20Q76 22 69 44Q69 72 44 70Z','#10779a')+dot(52,52,16,'#ef983b')+path('M32 42Q64 39 35 60L19 65Z','#20beb9')+path('M65 29L94 35L66 37Z',ink)+dot(57,30,5,ink)+dot(58,29,1.6,snow)+line('M49 43L62 39',snow,4),
     yuyuan:path('M23 42H77V72H23Z',snow)+roof+dot(50,58,13,ink)+path('M50 45A13 13 0 0 1 50 71Q38 64 50 58T50 45',snow)+dot(50,52,2,snow)+dot(50,64,2,ink),
     yanfu:line('M29 44V72M71 44V72M41 47V72M59 47V72M23 71H77M26 50H74','#a04c27',6)+roof+line('M15 39Q50 22 85 39',gold,2),
     shuxi:line('M8 56H91M28 56V79M72 56V79',ink,6)+line('M17 50V35H83V50M37 50V35M63 50V35','#a74d24',5)+path('M8 35L22 25H78L92 35',ink),
@@ -76,6 +89,10 @@
   const trio=c=>[[-16,0],[1,-12],[16,1]].map(([x,y])=>dot(50+x,51+y,13,c)+dot(46+x,46+y,3,'#ffffff88')).join('');
   const layers=Array.from({length:4},(_,n)=>line('M26 '+(59-n*7)+'h48',n%2?'#ecac4c':'#9f5c29',7)).join('');
   Object.assign(marks,{
+    zhuji:path('M10 58H90L78 71H22Z','#944526')+path('M29 57Q31 17 65 30Q78 32 78 57Z',ink)+line('M40 55Q42 32 54 30M61 55Q62 39 69 36',gold,2),
+    ciwu:plume+bowl+line('M23 49Q37 33 46 48T76 46',gold,5),
+    shijian:marks.wuyang+leaf,
+    tuanyuan:plate+oval(50,51,26,13,'#ac5823')+oval(50,46,26,12,'#f3bd5d')+line('M35 44l4 1m9-2 4 1m7 3 4 1',snow,3),
     longding:marks.wuyang+line('M39 52l10 5 14-5',snow),
     longjing:marks.wuyang+line('M30 65q20 10 40 0',gold,4),
     riverfish:plate+path('M13 30L38 45L13 61Z','#32647b')+oval(54,46,29,15,'#60959c')+dot(70,43,3,ink)+line('M44 37l-4 11m15-10-4 11',snow),

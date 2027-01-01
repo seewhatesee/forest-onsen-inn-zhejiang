@@ -2,9 +2,12 @@
 (function(F){
   'use strict';
   const cfg=F.CONFIG;
-  const cities=['武义','开化','奉化','舟山','临安','杭州'];
+  const cities=['武义','开化','奉化','舟山','临安','杭州','诸暨'];
   for(const d of cfg.items)if(['taro','wuyang','wonton'].includes(d.id))d.city='武义';
   const recipes=[
+    ['诸暨','ciwu','次坞打面','Cìwù dǎmiàn','一碗','🍜','手工打制的面条，吃起来很有嚼劲。'],
+    ['诸暨','tuanyuan','西施团圆饼','Xīshī tuányuánbǐng','一块','🫓','圆圆的饼，藏着咸香的馅。'],
+    ['诸暨','shijian','西施石笕茶','Xīshī Shíjiǎn chá','一杯','🍵','看看杯中的茶芽舒展开来。'],
     ['开化','longding','开化龙顶茶','Kāihuà Lóngdǐng chá','一杯','🍵','杯中嫩芽舒展，像一片小小的春山。'],
     ['开化','riverfish','清水鱼','qīngshuǐyú','一盘','🐟','溪水清清，尝一口山里的鲜味。'],
     ['奉化','layercake','千层饼','qiāncéngbǐng','一块','🫓','轻轻掰开，能看到薄薄的酥层。'],
@@ -31,7 +34,7 @@
       phrase:units[unit]+' '+en,...(seasonal?{season:place}:{city:place})});
   }
   F.menuAt=function(index,day){
-    const season=[null,'春','夏','夏','秋','冬'][index];
+    const season=[null,'春','夏','夏','秋','冬','春'][index];
     const catalogue=cfg.items.concat(cfg.enableExtensionItems?cfg.extensionItems:[]);
     const stock=catalogue.filter(d=>d.unlockDay<=day&&(!d.city||d.city===cities[index])&&(!d.season||d.season===season));
     const counts={};
