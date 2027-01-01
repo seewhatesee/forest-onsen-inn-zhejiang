@@ -172,8 +172,8 @@ function mount(world,state,save,pause){
  let i=0,j=0,preview,renderer;
  const studio=new T.Scene(),cam=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,20);
  cam.position.set(0,1.7,6);cam.lookAt(0,1.29,0);
- studio.add(new T.HemisphereLight(0xfff8ed,0xffdcc2,1.25));
- const sun=new T.DirectionalLight(0xfff3db,2.05);sun.position.set(3,5,4);studio.add(sun);
+ studio.add(new T.HemisphereLight(0xfffaf3,0xffe5d4,.68));
+ const sun=new T.DirectionalLight(0xfff7e9,.98);sun.position.set(3,5,4);studio.add(sun);
  const base=new T.Mesh(new T.CylinderGeometry(.69,.71,.075,64),new T.MeshStandardMaterial({color:0xb77946}));
  base.position.y=-.035;studio.add(base);
  function render(){
@@ -213,7 +213,11 @@ function mount(world,state,save,pause){
    if(dlg.open)return;
    if(!renderer){
      renderer=new T.WebGLRenderer({alpha:true,antialias:true});
-     renderer.outputEncoding=T.sRGBEncoding;renderer.setSize(600,600,false);
+     renderer.outputEncoding=T.sRGBEncoding;
+     // Compress pale fabric highlights in the fitting room only.
+     renderer.toneMapping=T.ACESFilmicToneMapping;
+     renderer.toneMappingExposure=.88;
+     renderer.setSize(600,600,false);
      slot.appendChild(renderer.domElement)
    }
    slider.value=0;j=state.keeper.wear[i];draw();dlg.showModal();pause(true)
