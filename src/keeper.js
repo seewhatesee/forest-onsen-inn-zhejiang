@@ -101,20 +101,20 @@ function doll([hair,flower,shirt,apron,prop]){
  }
  // Face, swept fringe and separate flower cluster
  ball(skin,0,1.775,0,.502,.452,.436);
- ball(brown,0,1.904,-.077,.53,.46,.465);
+ ball(brown,0,1.904,-.104,.53,.46,.403);
  for(const s of [-1,1]){
    ball(skin,s*.475,1.705,0,.072,.092,.063);
    ball(black,s*.198,1.749,.402,.045,.059,.033,0,'glass');
    ball(0xffffff,s*.198-.012,1.77,.431,.012,.012,.007);
    ball(0xf09880,s*.275,1.644,.341,.067,.034,.017,s*.16);
    ball(brown,s*.202,1.887,.39,.067,.012,.015,-s*.16);
-   ball(brown,s*.466,1.917,.093,.054,.174,.102,s*.22);
+   ball(brown,s*.453,1.917,.117,.058,.174,.123,s*.22);
    if(hair===1)for(let k=0;k<6;k++)ball(brown,s*(.455+k*.012),1.69-k*.088,-.063,.078,.095,.082,s*(k%2?.52:-.52));
    if(hair===2)ball(brown,s*.409,1.682,-.112,.134,.241,.213);
  }
  line(brown,.011,[-.07,1.633,.412],[0,1.602,.407],[.07,1.633,.412]);
- ball(brown,-.172,2.117,.266,.355,.145,.173,.427);
- ball(brown,.299,2.076,.238,.228,.123,.155,-.61);
+ ball(brown,-.147,2.119,.297,.37,.151,.167,.353);
+ ball(brown,.283,2.099,.266,.244,.134,.149,-.52);
  if(!hair){ball(brown,-.073,2.365,-.09,.276,.224,.237);ball(0x513126,-.075,2.257,-.036,.25,.053,.2)}
  for(let s of [-1,1])ball(0x778340,-.38+s*.098,2.18,.32,.047,.115,.025,-s*.68);
  for(let k=0;k<3;k++)petal(-.433+k*.061,2.052+k%2*.075,.365,.036,[gold,0xffadbb,0xc03233][flower]);
@@ -125,10 +125,17 @@ function doll([hair,flower,shirt,apron,prop]){
  }else if(prop===1){
    for(let k=0;k<6;k++)cone(k%2?0xc28744:0xf0b461,.697,.652+k*.037,.153,.138+k*.011,.138+k*.011,.039);
    line(0x956335,.018,[.504,.85,.153],[.572,1.008,.153],[.7,1.055,.153],[.89,.85,.153])
+ }else if(prop===2){
+   // One axis through the palm, ferrule, rim and blossom.
+   const x=.701,z=.176,y=1.525,r=.179,neck=y-r;
+   cone(0x985c36,x,(neck+.9)/2,z,.016,.019,neck-.9);
+   cone(0xca8f49,x,neck-.008,z,.029,.019,.049);
+   ball(ivory,x,y,z,r,r,.015);
+   piece(new T.TorusGeometry(r,.006,8,56),0xbd894f,x,y,z);
+   petal(x,y,z+.016,.042,0xef8781);
  }else{
    cone(0x985c36,.676,1.275,.13,.02,.02,.76);
-   if(prop===2){ball(ivory,.746,1.554,.13,.184,.212,.027);petal(.743,1.55,.162,.045,0xef8781)}
-   else{cone(0xbe4537,.676,1.712,.13,.034,.122,.68);cone(gold,.676,2.087,.13,.028,.033,.091)}
+   cone(0xbe4537,.676,1.712,.13,.034,.122,.68);cone(gold,.676,2.087,.13,.028,.033,.091);
  }
  for(const [key,b] of Object.entries(batches)){
    const g=new T.BufferGeometry();g.setIndex(b.idx);
