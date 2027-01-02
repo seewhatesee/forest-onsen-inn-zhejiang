@@ -311,20 +311,26 @@
 
     // Keep the written pinyin, but hand Chinese names to the Mandarin synthesizer.
     const cfg=FSI.CONFIG||{},lang=opts.lang||'en-AU',parts=[];
-    let rest=said;
+    // Do not let the synthesizer spell out a lone English article before a food name.
+    const chinese=/^(zh|cmn)(?:[-_]|$)/i.test(lang);
+    let rest=chinese
+      ? said.replace(/\b(?:an?\s+|one\s+)(?:mántou|馒头)/giu,'一个馒头')
+            .replace(/\bmántou\b/giu,'馒头')
+      : said;
     const names=(cfg.items||[]).concat(cfg.extensionItems||[]).filter(d=>d.culture==='CN');
-    while(lang!=='zh-CN' && rest){
+    while(!chinese && rest){
       let at=Infinity,item;
       for(const d of names){
         const n=rest.toLowerCase().indexOf(d.en.toLowerCase());
         if(n>=0&&n<at){at=n;item=d;}
       }
       if(!item)break;
-      if(rest.slice(0,at).trim())parts.push([rest.slice(0,at).trim(),lang]);
+      const prefix=rest.slice(0,at).trim();
+      if(prefix)parts.push([/^an?$/i.test(prefix)?'one':prefix,lang]);
       parts.push([item.zh,'zh-CN',item.en]);
       rest=rest.slice(at+item.en.length).replace(/^[,.!?\s]+/,'');
     }
-    if(rest.trim())parts.push([rest.trim(),lang]);
+    if(rest.trim())parts.push([rest.trim(),chinese?'zh-CN':lang]);
     let step=0;
     function advance(){
       if(mySeq!==seq)return;
