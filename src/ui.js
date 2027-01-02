@@ -96,30 +96,54 @@
     if (!stock.length || dialog.open) return;
     refs.stockTitle.textContent = config().shop.locality + ' · 今日货架';
     refs.stockList.innerHTML = '';
-    var full = traySelection.length && traySelection.every(Boolean);
-    refs.stockNote.textContent = full ? '托盘已满，点已选物品可放回' : '点选物品放入托盘，已选物品可放回';
+    refs.stockOrder.textContent=refs.orderText.textContent;
+    refs.stockWanted.replaceChildren(...Array.from(refs.requestItems.children,node=>node.cloneNode(true)));
     stock.forEach(function (it) {
-      var selected = traySelection.indexOf(it.id) >= 0;
+
       var button = make('button','stock-choice');
       button.type = 'button';
       button.setAttribute('data-item',it.id);
-      button.setAttribute('aria-pressed',String(selected));
-      button.disabled = full && !selected;
+
       var icon = make('span','stock-art');
       drawItem(icon,it);
       button.appendChild(icon);
       button.appendChild(make('strong','',it.zh));
       button.appendChild(make('small','',it.en));
       button.onclick = function () {
-        dialog.close();
         call('onStockPick',[it.id]);
       };
       refs.stockList.appendChild(button);
     });
+    syncStock();
     dialog.showModal();
+    refs.stockList.scrollTop=0;
     call('onStockOpen',[true]);
     var first = stock.find(function(it){return it.category===category});
     if (first) refs.stockList.querySelector('[data-item="'+first.id+'"]').focus();
+  }
+
+  function syncStock(){
+    const count=traySelection.filter(Boolean).length;
+    const full=count>0 && count===traySelection.length;
+    for(const button of refs.stockList.children){
+      const chosen=traySelection.includes(button.dataset.item);
+      button.setAttribute('aria-pressed',String(chosen));
+      button.disabled=full && !chosen;
+    }
+    refs.stockNote.textContent='已选 '+count+'/'+traySelection.length;
+    refs.stockChosen.replaceChildren();
+    traySelection.forEach((id,i)=>{
+      const item=findItem(id);
+      const slot=make(item?'button':'span','stock-mini');
+      if(item){
+        slot.type='button';
+        slot.dataset.returnIndex=String(i);
+        slot.setAttribute('aria-label','放回'+item.zh);
+        drawItem(slot,item);
+      }else slot.textContent='＋';
+      refs.stockChosen.appendChild(slot);
+    });
+    refs.stockSend.disabled=refs.deliverBtn.disabled;
   }
 
   var traySelection = [], trayKey = '', orderKey = '';
@@ -185,7 +209,7 @@
             '<p class="fsi-order-text" data-ref="orderText">Hello! Listen carefully~</p>' +
           '</div>' +
           '<div class="request-row"><div data-ref="requestItems" class="request-items"></div>' +
-            '<button type="button" data-action="stock" aria-haspopup="dialog">看货架 ›</button></div>' +
+            '<button type="button" data-action="stock" aria-haspopup="dialog">图文清单</button></div>' +
           '<div class="fsi-order-actions">' +
             '<button type="button" class="fsi-btn fsi-action-btn fsi-btn-listen" data-action="listen">' +
               '<span class="fsi-action-icon">🔊</span><span>重听</span><small>Listen again</small>' +
@@ -218,7 +242,9 @@
 
       '<dialog class="stock-dialog" data-ref="stockDialog" aria-labelledby="stock-title">' +
         '<header><h2 id="stock-title" data-ref="stockTitle"></h2><button type="button" data-action="close-stock">返回</button></header>' +
-        '<p data-ref="stockNote"></p><div class="stock-list" data-ref="stockList"></div>' +
+        '<div class="stock-order"><p data-ref="stockOrder"></p><div class="request-items" data-ref="stockWanted"></div></div>' +
+      '<div class="stock-list" data-ref="stockList"></div>' +
+      '<footer><div><strong data-ref="stockNote" aria-live="polite"></strong><small>点已选可放回</small></div><div data-ref="stockChosen" class="stock-chosen"></div><button type="button" data-ref="stockSend" data-action="stock-send" disabled>递送 →</button></footer>' +
       '</dialog>' +
       '<div class="fsi-overlay fsi-sticker-overlay" data-ref="stickerOverlay" aria-hidden="true">' +
         '<div class="fsi-sticker-book liquid-glass" role="dialog" aria-label="贴纸册">' +
@@ -280,6 +306,12 @@
     var action = btn.getAttribute('data-action');
     switch (action) {
       case 'stock': openStock(); break;
+      case 'stock-send':
+        if(refs.stockDialog.open && !btn.disabled){
+          refs.stockDialog.close();
+          call('onDeliver');
+        }
+        break;
       case 'close-stock': refs.stockDialog.close(); break;
       case 'scenery':
         var hidden = refs.scenery.getAttribute('aria-expanded') !== 'false';
@@ -475,6 +507,7 @@
     var ready = data.canDeliver !== undefined ? !!data.canDeliver : (filled >= slots && filled > 0);
     refs.trayStatus.textContent = filled + '/' + slots + ' 件';
     refs.deliverBtn.disabled = !ready;
+    if(refs.stockDialog.open)syncStock();
   }
 
   function splitBilingual(text) {
