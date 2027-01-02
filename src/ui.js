@@ -78,6 +78,65 @@
     return node;
   }
 
+  // Keep the configured item id as the sole key for both the shelf and album.
+  function drawItem(node,item) {
+    node.textContent = '';
+    var img = make('img','order-art');
+    img.alt = item.zh;
+    img.draggable = false;
+    img.onerror = function () {
+      if (img.parentNode === node) node.textContent = iconForItem(item);
+    };
+    img.src = 'assets/orders/' + item.id + '.webp';
+    node.appendChild(img);
+  }
+
+  function openStock(category) {
+    var dialog = refs.stockDialog, stock = cb.getStock();
+    if (!stock.length || dialog.open) return;
+    refs.stockTitle.textContent = config().shop.locality + ' · 今日货架';
+    refs.stockList.innerHTML = '';
+    var full = traySelection.length && traySelection.every(Boolean);
+    refs.stockNote.textContent = full ? '托盘已满，点已选物品可放回' : '点选物品放入托盘，已选物品可放回';
+    stock.forEach(function (it) {
+      var selected = traySelection.indexOf(it.id) >= 0;
+      var button = make('button','stock-choice');
+      button.type = 'button';
+      button.setAttribute('data-item',it.id);
+      button.setAttribute('aria-pressed',String(selected));
+      button.disabled = full && !selected;
+      var icon = make('span','stock-art');
+      drawItem(icon,it);
+      button.appendChild(icon);
+      button.appendChild(make('strong','',it.zh));
+      button.appendChild(make('small','',it.en));
+      button.onclick = function () {
+        dialog.close();
+        call('onStockPick',[it.id]);
+      };
+      refs.stockList.appendChild(button);
+    });
+    dialog.showModal();
+    call('onStockOpen',[true]);
+    var first = stock.find(function(it){return it.category===category});
+    if (first) refs.stockList.querySelector('[data-item="'+first.id+'"]').focus();
+  }
+
+  var traySelection = [], trayKey = '', orderKey = '';
+  function renderRequest(active) {
+    var items = active.items || [];
+    var key = items.map(function(it){return it.id}).join(',') + '/' + active.highlightSlot + '/' + active.hintSlot;
+    if (orderKey === key) return;
+    orderKey = key;
+    refs.requestItems.innerHTML = '';
+    items.forEach(function (it,i) {
+      var tile = make('span','request-item' + (i===active.highlightSlot || i===active.hintSlot ? ' emphasized':''));
+      tile.title = it.zh + ' · ' + it.en;
+      drawItem(tile,it);
+      refs.requestItems.appendChild(tile);
+    });
+  }
+
   function buildDOM() {
     var host = doc.getElementById('ui-root') || doc.body;
     layer = doc.createElement('div');
@@ -125,6 +184,8 @@
             '<span class="fsi-quote-mark" aria-hidden="true">“</span>' +
             '<p class="fsi-order-text" data-ref="orderText">Hello! Listen carefully~</p>' +
           '</div>' +
+          '<div class="request-row"><div data-ref="requestItems" class="request-items"></div>' +
+            '<button type="button" data-action="stock" aria-haspopup="dialog">看货架 ›</button></div>' +
           '<div class="fsi-order-actions">' +
             '<button type="button" class="fsi-btn fsi-action-btn fsi-btn-listen" data-action="listen">' +
               '<span class="fsi-action-icon">🔊</span><span>重听</span><small>Listen again</small>' +
@@ -155,6 +216,10 @@
         '</div>' +
       '</div>' +
 
+      '<dialog class="stock-dialog" data-ref="stockDialog" aria-labelledby="stock-title">' +
+        '<header><h2 id="stock-title" data-ref="stockTitle"></h2><button type="button" data-action="close-stock">返回</button></header>' +
+        '<p data-ref="stockNote"></p><div class="stock-list" data-ref="stockList"></div>' +
+      '</dialog>' +
       '<div class="fsi-overlay fsi-sticker-overlay" data-ref="stickerOverlay" aria-hidden="true">' +
         '<div class="fsi-sticker-book liquid-glass" role="dialog" aria-label="贴纸册">' +
           '<div class="fsi-sticker-head">' +
@@ -187,6 +252,7 @@
       refs[nodes[i].getAttribute('data-ref')] = nodes[i];
     }
 
+    refs.stockDialog.onclose = function(){call('onStockOpen',[false]);};
     layer.addEventListener('click', handleClick);
     doc.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && refs.stickerOverlay.classList.contains('is-open')) {
@@ -213,6 +279,8 @@
     if (!btn) return;
     var action = btn.getAttribute('data-action');
     switch (action) {
+      case 'stock': openStock(); break;
+      case 'close-stock': refs.stockDialog.close(); break;
       case 'scenery':
         var hidden = refs.scenery.getAttribute('aria-expanded') !== 'false';
         refs.scenery.setAttribute('aria-expanded', String(!hidden));
@@ -351,6 +419,7 @@
     refs.guestSub.textContent = (SPECIES_EN[species] || 'Guest') + ' · ' + (visitor ? visitor[1] : '请听一听');
     refs.waitBadge.textContent = wsActive.badge;
     refs.guestSub.textContent = (active.lang === 'zh-CN' ? '普通话' : 'EN') + ' · ' + refs.guestSub.textContent;
+    renderRequest(active);
     refs.orderText.lang = active.lang || 'en-AU';
     var nextText = active.orderText || active.phrase || active.en || active.text || 'Hello! Listen carefully~';
     if (refs.orderText.textContent !== nextText) {
@@ -369,6 +438,10 @@
     var panel = refs.trayPanel;
     var container = refs.traySlots;
 
+    traySelection = list;
+    var key = JSON.stringify([list,slots,filled,isLocked,data.canDeliver,data.highlightSlot,data.hintSlot]);
+    if(key === trayKey)return;
+    trayKey = key;
     panel.classList.toggle('is-locked', isLocked && filled >= slots);
     container.innerHTML = '';
 
@@ -384,13 +457,17 @@
         btn.setAttribute('data-return-index', String(i));
         btn.setAttribute('aria-label', '退回 ' + ((item && item.zh) || id));
         btn.title = '轻点退回 · Tap to return';
-        btn.appendChild(make('span', 'fsi-slot-icon', iconForItem(item)));
+        var art = make('span','fsi-slot-icon');
+        if(item) drawItem(art,item);
+        btn.appendChild(art);
         btn.appendChild(make('span', 'fsi-slot-en', (item && item.en) || String(id)));
         btn.appendChild(make('span', 'fsi-slot-zh', (item && item.zh) || '轻点退回'));
         container.appendChild(btn);
       } else {
-        var empty = make('div', 'fsi-tray-slot is-empty', '＋');
-        empty.setAttribute('aria-hidden', 'true');
+        var empty = make('button', 'fsi-tray-slot is-empty', '＋');
+        empty.type='button';
+        empty.setAttribute('aria-label','打开货架选取物品');
+        empty.setAttribute('data-action','stock');
         container.appendChild(empty);
       }
     }
@@ -450,7 +527,8 @@
     if (typeof data === 'string') data = { zh: data };
     var zh = data.zh || '';
     var en = data.en || '';
-    refs.hintIcon.textContent = data.icon || '✨';
+    if(data.id) drawItem(refs.hintIcon,data);
+    else refs.hintIcon.textContent = data.icon || '✨';
     refs.hintZh.textContent = zh;
     refs.hintEn.textContent = en;
     refs.hintSep.style.display = (zh && en) ? '' : 'none';
@@ -518,7 +596,8 @@
       defs.filter(d=>section(d)===active).forEach(d=>{
         const card=make('div','fsi-sticker-card '+(got(d)?'is-unlocked':'is-locked'));
         const icon=make('div',d.art?'stamp-art':'fsi-sticker-icon',d.icon||'⭐');
-        if(d.art)icon.innerHTML=FSI.seal(d);
+        if(d.section==='地方味道' && findItem(d.art)) drawItem(icon,findItem(d.art));
+        else if(d.art)icon.innerHTML=FSI.seal(d);
         card.appendChild(icon);
         card.appendChild(make('div','fsi-sticker-zh',d.zh));
         card.appendChild(make('div','fsi-sticker-en',d.en));
@@ -573,6 +652,7 @@
   }
 
   function showNightRest(data) {
+    if (refs.stockDialog && refs.stockDialog.open) refs.stockDialog.close();
     if (!initialized) return;
     data = data || {};
     var shop = config().shop || {};
@@ -617,35 +697,62 @@
   }
 
   function setupVoiceMenu() {
-    var synth = global.speechSynthesis, audio = FSI.Audio;
-    if (!synth || !audio || !audio.isSpeechAvailable()) return;
-    var menu = doc.createElement('select'), key = 'wuyi.voice.en', saved = '';
-    menu.className = 'fsi-voice';
-    menu.setAttribute('aria-label', '英语朗读音色');
-    menu.style.cssText = 'position:absolute;right:4px;top:calc(100% + 5px);width:124px;height:34px;padding:0 8px;border:1px solid white;border-radius:16px;background:rgba(248,253,249,.93);color:#24505b;font:600 13px sans-serif;pointer-events:auto';
-    refs.muteBtn.parentNode.appendChild(menu);
-    try { saved = global.localStorage.getItem(key) || ''; } catch (e) {}
-    function refresh() {
-      var list = synth.getVoices().filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
-      var chosen = list.some(function (v) { return v.name === saved; }) ? saved : '';
-      audio.setVoicePreference(chosen);
-      var info = audio.getVoiceInfo();
-      menu.textContent = '';
-      menu.add(new Option('英语自动' + (info && !chosen ? ' · ' + info.name : ''), ''));
-      list.forEach(function (v) { menu.add(new Option(v.name + ' · ' + v.lang, v.name)); });
-      menu.value = chosen;
-      menu.title = info ? info.name + ' · ' + info.lang : '设备默认英语音色';
-      menu.hidden = !list.length;
-    }
-    menu.onchange = function () {
-      saved = menu.value;
-      try { global.localStorage.setItem(key, saved); } catch (e) {}
-      refresh();
+    const synth=global.speechSynthesis,audio=FSI.Audio;
+    if(!synth||!audio||!audio.isSpeechAvailable())return;
+    const trigger=make('button','fsi-voice','中英音色'),panel=make('dialog','fsi-timbre');
+    trigger.style.cssText='position:absolute;right:4px;top:calc(100% + 5px);width:98px;height:34px;border:1px solid white;border-radius:16px;background:#f8fdf9;color:#24505b;font:600 13px sans-serif;pointer-events:auto;cursor:pointer';
+    trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');
+    refs.muteBtn.parentNode.appendChild(trigger);
+    panel.setAttribute('aria-label','中英音色');doc.body.appendChild(panel);
+    panel.appendChild(make('h2','','中英音色'));
+    const note=make('p','',''),done=make('button','','完成');
+    note.setAttribute('role','status');
+    const refreshers=['zh','en'].map(code=>{
+      const zh=code==='zh',label=zh?'普通话':'英语',key='wuyi.voice.'+code;
+      let saved='';
+      try{saved=global.localStorage.getItem(key)||''}catch(e){}
+      const row=make('div',''),menu=make('select',''),test=make('button','','试听'),info=make('small','');
+      menu.setAttribute('aria-label',label+'音色');test.setAttribute('aria-label','试听'+label);
+      panel.appendChild(make('strong','',label));panel.appendChild(row);
+      row.appendChild(menu);row.appendChild(test);panel.appendChild(info);
+      function refresh(){
+        const list=audio.voicesFor(code);
+        const match=list.find(v=>audio.voiceKey(v)===saved)||list.find(v=>v.name===saved);
+        const value=match?audio.voiceKey(match):'';
+        audio.setVoicePreference(value,code);
+        const active=audio.getVoiceInfo(code);
+        menu.textContent='';
+        menu.add(new Option('自动'+(!value&&active?' · '+active.name:''),''));
+        list.forEach(v=>menu.add(new Option(v.name+' · '+v.lang,audio.voiceKey(v))));
+        menu.value=value;menu.disabled=!list.length;
+        info.textContent=(saved&&!match?'原音色暂不可用，已自动选择。':'')+
+          (list.length?'本机提供 '+list.length+' 种'+label+'音色':'浏览器未列出音色，可试听系统默认声音');
+      }
+      menu.onchange=()=>{
+        saved=menu.value;refresh();
+        try{global.localStorage.setItem(key,saved);note.textContent='已保存，下一次朗读生效。'}
+        catch(e){note.textContent='当前浏览器无法保存，仅本次有效。'}
+      };
+      test.onclick=()=>{
+        if(audio.isMuted()){note.textContent='请先返回小店打开声音。';return}
+        note.textContent=zh?'你好，我想要一碗次坞打面。':'Could I have a towel, please?';
+        audio.speak(note.textContent,{lang:zh?'zh-CN':'en-AU',style:'order'});
+      };
+      return refresh;
+    });
+    panel.appendChild(note);panel.appendChild(done);
+    const refresh=()=>refreshers.forEach(fn=>fn());
+    trigger.onclick=()=>{
+      if(cb.onVoicePanel&&cb.onVoicePanel(true)===false)return;
+      refresh();note.textContent='中文菜名也使用普通话音色。';panel.showModal();
     };
-    if (synth.addEventListener) synth.addEventListener('voiceschanged', refresh);
+    done.onclick=()=>panel.close();
+    panel.onclose=()=>{audio.stopSpeech();call('onVoicePanel',[false])};
+    panel.addEventListener('keydown',e=>e.stopPropagation());
+    if(synth.addEventListener)synth.addEventListener('voiceschanged',refresh);
+    else {const old=synth.onvoiceschanged;synth.onvoiceschanged=e=>{if(old)old.call(synth,e);refresh()} }
     refresh();
   }
-
   function init(callbacks) {
     cb = callbacks || {};
     if (initialized) return;
@@ -664,6 +771,7 @@
 
   FSI.UI = {
     init: init,
+    openStock: openStock,
     setHUD: setHUD,
     setOrders: setOrders,
     setTray: setTray,

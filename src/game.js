@@ -331,7 +331,7 @@
     return !!(world && world.lens && world.lens.mode() >= 2);
   }
   function isPaused() {
-    return !!(fitting || atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
+    return !!(pauseReasons.stock || pauseReasons.voice || fitting || atlasOpen || sceneryOnly || bathingView() || stickerBookOpen || observingBird || pauseReasons.speech || pauseReasons.spell || pauseReasons.hint);
   }
   function speechAvailable() {
     return safeCall(audio, 'isSpeechAvailable', []) !== false;
@@ -1125,6 +1125,17 @@
 
   /* ---------- UI 回调 ---------- */
   var callbacks = {
+    getStock: unlockedItems,
+    onStockOpen: function(open){ pauseReasons.stock=open; },
+    onStockPick: addOrToggleItem,
+    onVoicePanel: function(open){
+      if(open && pauseReasons.spell){
+        safeCall(UI,'showToast',['请等逐件复述结束后再切换音色',{tone:'gentle'}]);return false;
+      }
+      pauseReasons.voice=open;
+      if(open)stopAllSpeech();
+      refreshUI(true);
+    },
     onScenery: function (hidden) {
       sceneryOnly = hidden;
       if (hidden) {
@@ -1242,7 +1253,7 @@
       for (i = 0; i < cats.length; i++) if (cats[i].id === hit.category) { cat = cats[i]; break; }
       if (cat) {
         safeCall(world, 'highlightItem', [(itemsByCategory()[cat.id] || [])[0] ? itemsByCategory()[cat.id][0].id : '', 1.5]);
-        safeCall(UI, 'showToast', [cat.en + ' · ' + cat.zh + ' ' + (CATEGORY_ICONS[cat.id] || ''), { tone: 'gentle' }]);
+        safeCall(UI, 'openStock', [cat.id]);
       }
     }
   }

@@ -97,3 +97,12 @@
 .camera-bar button:disabled{opacity:.4}
 .camera-bar button:hover:not(:disabled){background:#497667;color:white}
 @media(min-width:721px) and (max-width:980px){#wuyi-lens{top:47px}}
+.fsi-timbre{box-sizing:border-box;margin:auto;max-width:94vw;width:390px;padding:22px;border:1px solid white;border-radius:24px;background:#f8fbf4;color:#204d48;font:15px/1.55 system-ui;pointer-events:auto}
+.fsi-timbre::backdrop{background:#0c292888;backdrop-filter:blur(5px)}
+.fsi-timbre h2{margin:0 0 14px}
+.fsi-timbre div{display:flex;gap:8px;margin:5px 0}
+.fsi-timbre button,.fsi-timbre select{font:inherit;padding:9px;border:1px solid #c5d9ce;border-radius:12px;color:#214c45;background:white}
+.fsi-timbre select{min-width:0;flex:1;font-size:16px}
+.fsi-timbre button{cursor:pointer;background:#296657;color:white;padding:9px 15px}
+.fsi-timbre small{display:block;margin-bottom:14px;color:#516c69}
+.fsi-timbre>button{width:100%}

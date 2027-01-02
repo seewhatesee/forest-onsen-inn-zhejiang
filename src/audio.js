@@ -77,14 +77,25 @@
     return s;
   }
 
-  function mandarinVoice() {
-    var voices = global.speechSynthesis.getVoices() || [];
-    var best = null, score = -1;
-    voices.forEach(function (v) {
-      var tag = String(v.lang || '').replace(/_/g, '-').toLowerCase();
-      if (!/^(zh(-hans)?(-cn)?|cmn(-hans)?(-cn)?)$/.test(tag) || /cantonese|粤语|廣東話/i.test(v.name)) return;
-      var value = (/cn$/.test(tag) ? 10 : 0) + (/natural|premium|enhanced|neural/i.test(v.name) ? 5 : 0) + (v.localService ? 1 : 0);
-      if (value > score) { best = v; score = value; }
+  let mandarinPreference='';
+  function voiceKey(v){return JSON.stringify([v.voiceURI||'',v.lang,v.name])}
+  function voicesFor(code){
+    if(!speechSupported())return [];
+    try{return global.speechSynthesis.getVoices().filter(v=>{
+      const tag=String(v.lang||'').replace(/_/g,'-').toLowerCase();
+      if(code!=='zh')return /^en(-|$)/.test(tag);
+      return /^(zh|cmn)(-cmn)?(-hans|-hant)?(-cn|-sg|-tw)?$/.test(tag)
+        && !/cantonese|yue-|粤语|粵語|广东话|廣東話|四川话|河南话|陕西话|东北话|上海话/i.test(v.name);
+    })}catch(e){return []}
+  }
+  function mandarinVoice(){
+    const list=voicesFor('zh');
+    const chosen=list.find(v=>voiceKey(v)===mandarinPreference||v.name===mandarinPreference);
+    if(chosen)return chosen;
+    let best=null,score=-1;
+    list.forEach(v=>{
+      const rank=(/[-_]cn$/i.test(v.lang)?10:0)+(/natural|premium|enhanced|neural/i.test(v.name)?5:0)+(v.localService?1:0);
+      if(rank>score){best=v;score=rank}
     });
     return best;
   }
@@ -104,7 +115,7 @@
     if (voicePreference) {
       var pref = String(voicePreference).toLowerCase();
       for (i = 0; i < voices.length; i++) {
-        if (voices[i].name === voicePreference && /^en([-_]|$)/i.test(voices[i].lang)) {
+        if ((voiceKey(voices[i]) === voicePreference || voices[i].name === voicePreference) && /^en([-_]|$)/i.test(voices[i].lang)) {
           cachedVoice = voices[i];
           return cachedVoice;
         }
@@ -407,12 +418,13 @@
   function isSpeechAvailable() { return speechSupported(); }
 
   // 调试 / 家长可选：按名称片段指定音色，例如 'Samantha'、'Google US English'
-  function setVoicePreference(fragment) {
+  function setVoicePreference(fragment,code) {
+    if(code==='zh'){mandarinPreference=fragment||'';return}
     voicePreference = String(fragment || '');
     cachedVoice = null;
   }
-  function getVoiceInfo() {
-    var v = pickVoice();
+  function getVoiceInfo(code) {
+    var v = code==='zh'?mandarinVoice():pickVoice();
     return v ? { name: v.name, lang: v.lang, localService: !!v.localService } : null;
   }
 
@@ -424,6 +436,7 @@
     setMuted: setMuted,
     isMuted: isMuted,
     isSpeechAvailable: isSpeechAvailable,
+    voicesFor,voiceKey,
     setVoicePreference: setVoicePreference,
     getVoiceInfo: getVoiceInfo
   };

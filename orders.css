@@ -1,0 +1,35 @@
+.order-art{display:block;object-fit:contain;width:100%;height:100%;pointer-events:none}
+.request-row,.request-items,.stock-dialog header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.request-row{margin:0 0 7px}
+.request-item,.fsi-slot-icon,.fsi-hint-icon:has(img){display:block;width:42px;height:42px;flex:none}
+.request-item{border-radius:12px;background:#fff9eaaa;box-shadow:0 1px 3px #37524724}
+.request-item.emphasized{outline:2px solid #c1882a;background:#ffedb5}
+.request-row button,.stock-dialog button{font:700 14px system-ui;border:none;background:#265951;color:#fff9e7;border-radius:20px;cursor:pointer;padding:8px 14px}
+.fsi-tray-slot.is-empty{cursor:pointer;pointer-events:auto}
+.stamp-art .order-art{width:clamp(58px,10vh,92px);height:auto}
+.stock-dialog{box-sizing:border-box;width:min(610px,95vw);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;color:#21483f;background:#fcf9ef;border:2px solid white;border-radius:25px;padding:0 16px 16px;font:15px system-ui;box-shadow:0 12px 48px #122e3633}
+.stock-dialog::backdrop{background:#0e302c66;backdrop-filter:blur(4px)}
+.stock-dialog header{position:sticky;top:0;z-index:1;background:#fcf9ef;padding:14px 0 6px}
+.stock-dialog h2{font-size:21px;margin:0}
+.stock-dialog p{font-size:14px;margin:2px 0 14px}
+.stock-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stock-dialog .stock-choice{position:relative;display:flex;flex-direction:column;align-items:center;background:#e8efe4;color:#20463c;border:2px solid transparent;border-radius:16px;padding:6px 2px;gap:2px}
+.stock-choice:disabled{opacity:.48;cursor:default}
+.stock-choice[aria-pressed=true]{background:#ffeecc;border-color:#cc9239}
+.stock-choice[aria-pressed=true]::after{content:'✓';position:absolute;right:3px;top:3px;border-radius:50%;background:#265951;color:white;width:21px}
+.stock-choice small{font-size:12px;overflow-wrap:anywhere;max-width:100%;color:#466960}
+.stock-art{display:block;width:min(21vw,90px);height:min(21vw,90px)}
+@media(max-width:1024px),(max-height:750px){
+ .request-row{margin-bottom:4px}
+ .request-item,.fsi-slot-icon{width:33px;height:33px}
+ .request-row button{padding:6px 10px;font-size:13px}
+}
+@media(max-width:519px){
+ .stock-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fsi-slot-icon{width:26px;height:26px}
+}
+@media(max-height:480px){
+ .request-item,.fsi-slot-icon{width:27px;height:27px}
+ .stock-art{height:55px}
+}
+.stamp-page .is-locked .order-art{filter:grayscale(.84);opacity:.64}
